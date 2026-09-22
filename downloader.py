@@ -1,9 +1,16 @@
-# Importa las bibliotecas necesarias:
-# - os: Para interactuar con el sistema operativo, como crear carpetas.
-# - pathlib.Path: Para manejar rutas de sistema de archivos de una manera orientada a objetos y multiplataforma.
-# - yt_dlp: La biblioteca principal para descargar videos de YouTube y otros sitios.
-# - tqdm: Para crear barras de progreso visuales y atractivas.
+"""
+===================================================================================================================
+📥 YouTube Video Downloader
+Script de consola para descargar videos de YouTube en MP4 o extraer solo audio en MP3.
+
+© 2025 - 2026 Cristopher Macaya (vTriiXxy) • Todos los derechos reservados.
+Diseñado & Creado con ❤️ | Protegido bajo Licencia MIT (https://github.com/vTriiXxy/vTriiXxy/blob/main/LICENSE)
+Cualquier copia, clon, bifurcación o redistribución de este software debe conservar obligatoriamente
+esta atribución y el aviso de licencia original sin modificaciones.
+===================================================================================================================
+"""
 import os
+import shutil
 from pathlib import Path
 import yt_dlp
 from tqdm import tqdm
@@ -60,6 +67,18 @@ def progress_hook(d):
             del progress_bars[file_key]
 # --- Fin de la lógica de la barra de progreso ---
 
+def check_ffmpeg():
+    """
+    Verifica si ffmpeg está instalado y disponible en el PATH del sistema.
+    Retorna True si está disponible, o False si no se encuentra.
+    """
+    ffmpeg_exists = shutil.which('ffmpeg') is not None
+    if not ffmpeg_exists:
+        print("\n[!] ADVERTENCIA: No se encontró 'ffmpeg' en el sistema.")
+        print("    FFmpeg es necesario para unir pistas de video y convertir audio a MP3.")
+        print("    En Windows puedes instalarlo con: winget install Gyan.FFmpeg\n")
+    return ffmpeg_exists
+
 def get_download_path(mode):
     """
     Determina y devuelve la ruta de descarga según el modo ('audio' o 'video').
@@ -69,15 +88,15 @@ def get_download_path(mode):
         # Para audio, la ruta es: C:\Users\TuUsuario\Downloads\Downloads MP3
         return Path.home() / "Downloads" / "Downloads MP3"
     else: # mode == 'video'
-        # Para video, la ruta es: C:\Users\TuUsuario\Downloads\Downloads mp4
-        return Path.home() / "Downloads" / "Downloads mp4"
+        # Para video, la ruta es: C:\Users\TuUsuario\Downloads\Downloads MP4
+        return Path.home() / "Downloads" / "Downloads MP4"
 
 def setup_download_directories():
     """
     Verifica si las carpetas de descarga existen y, si no, las crea.
     Esto previene errores si el script se ejecuta por primera vez.
     """
-    print("Verificando directorios de descarga ('Downloads MP3' y 'Downloads mp4')...")
+    print("Verificando directorios de descarga ('Downloads MP3' y 'Downloads MP4')...")
     try:
         # os.makedirs con exist_ok=True no lanza un error si la carpeta ya existe.
         os.makedirs(get_download_path('video'), exist_ok=True)
@@ -103,6 +122,8 @@ def start_download(url, mode):
         # Opciones específicas para descargar y convertir a MP3.
         ydl_opts = {
             'cookies_from_browser': ('chrome',),
+            # Prioriza clientes android y web para evitar bloqueos 403 de android_vr
+            'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
             # 'format': 'bestaudio/best' -> Selecciona la mejor calidad de solo audio.
             'format': 'bestaudio/best',
             # 'postprocessors': Define acciones a realizar después de la descarga.
@@ -112,10 +133,10 @@ def start_download(url, mode):
                 'preferredquality': '192',        # Calidad del MP3 en kbps.
             }],
             # 'outtmpl': Plantilla para el nombre del archivo de salida.
-            # '%(title)s' es el título del video, '%(ext)s' es la extensión final (mp3).
             'outtmpl': str(download_path / '%(title)s.%(ext)s'),
             # 'progress_hooks': Lista de funciones a llamar para seguir el progreso.
             'progress_hooks': [progress_hook],
+            'noplaylist': True, # Evita descargar listas de reproducción completas por error.
             # Opciones para una salida más limpia en la consola.
             'noprogress': True, # Desactiva la barra de progreso nativa de yt-dlp.
             'quiet': True,      # Suprime mensajes de yt-dlp.
@@ -124,6 +145,8 @@ def start_download(url, mode):
         # Opciones para descargar el video en la mejor calidad posible (MP4).
         ydl_opts = {
             'cookies_from_browser': ('chrome',),
+            # Prioriza clientes android y web para evitar bloqueos 403 de android_vr
+            'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
             # 'format': Intenta descargar el mejor video en MP4 y el mejor audio en M4A,
             # y si no, la mejor versión que ya venga unida en formato MP4.
             'format': "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
@@ -131,6 +154,7 @@ def start_download(url, mode):
             'merge_output_format': 'mp4',
             'outtmpl': str(download_path / '%(title)s.%(ext)s'),
             'progress_hooks': [progress_hook],
+            'noplaylist': True,
             'noprogress': True,
             'quiet': True,
         }
@@ -143,18 +167,77 @@ def start_download(url, mode):
         print(f"¡Proceso finalizado para {url}!")
         return True
     except yt_dlp.utils.DownloadError as e:
+        error_msg = str(e).lower()
+        if 'cookie' in error_msg and 'cookies_from_browser' in ydl_opts:
+            print("\nAviso: Problema al acceder a cookies de Chrome (no disponible o bloqueado).")
+            print("Reintentando descarga sin cookies de navegador...")
+            ydl_opts.pop('cookies_from_browser', None)
+            try:
+                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                    ydl.download([url])
+                print(f"¡Proceso finalizado para {url}!")
+                return True
+            except yt_dlp.utils.DownloadError as retry_e:
+                print(f"\n--- ERROR DE DESCARGA (reintento sin cookies) ---")
+                print(f"No se pudo procesar la URL. Revisa que sea correcta. (Detalles: {retry_e})")
+                return False
+            except Exception as retry_e:
+                print(f"Ocurrió un error inesperado al reintentar: {retry_e}")
+                return False
+        elif '403' in error_msg or 'forbidden' in error_msg:
+            print("\nAviso: Restricción detectada (HTTP Error 403). Reintentando con configuración alternativa...")
+            ydl_opts_fallback = dict(ydl_opts)
+            ydl_opts_fallback.pop('cookies_from_browser', None)
+            ydl_opts_fallback['extractor_args'] = {'youtube': {'player_client': ['android']}}
+            if mode == 'video':
+                ydl_opts_fallback['format'] = '18/best[ext=mp4]/best'
+            try:
+                with yt_dlp.YoutubeDL(ydl_opts_fallback) as ydl:
+                    ydl.download([url])
+                print(f"¡Proceso finalizado para {url}!")
+                return True
+            except Exception as retry_e:
+                print(f"\n--- ERROR DE DESCARGA (reintento tras 403) ---")
+                print(f"No se pudo procesar la URL. Revisa que sea correcta. (Detalles: {retry_e})")
+                return False
+
         # Error específico de yt-dlp (URL inválida, video no disponible, etc.).
         print(f"\n--- ERROR DE DESCARGA ---")
         print(f"No se pudo procesar la URL. Revisa que sea correcta. (Detalles: {e})")
         return False
     except Exception as e:
+        error_msg = str(e).lower()
+        if 'cookie' in error_msg and 'cookies_from_browser' in ydl_opts:
+            print("\nAviso: Problema con cookies de Chrome. Reintentando sin cookies...")
+            ydl_opts.pop('cookies_from_browser', None)
+            try:
+                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                    ydl.download([url])
+                print(f"¡Proceso finalizado para {url}!")
+                return True
+            except Exception as retry_e:
+                print(f"Ocurrió un error inesperado al reintentar: {retry_e}")
+                return False
+
         # Cualquier otro error inesperado durante el proceso.
         print(f"Ocurrió un error inesperado: {e}")
+        return False
+    except KeyboardInterrupt:
+        # Cierra cualquier barra de progreso activa para dejar limpia la terminal
+        for pbar in list(progress_bars.values()):
+            try:
+                pbar.close()
+            except Exception:
+                pass
+        progress_bars.clear()
+        print("\n\n[!] Descarga cancelada por el usuario.")
         return False
 
 def show_menu():
     """Muestra el menú de opciones principal y retorna la elección del usuario."""
     print("\n" + "="*147)
+    print("© 2025 - 2026 Cristopher Macaya (vTriiXxy) • Todos los derechos reservados | Licencia MIT")
+    print("="*147)
     print("¿Qué te gustaría hacer?")
     print("[1] Descargar Video (MP4)")
     print("[2] Descargar solo Audio (MP3)")
@@ -168,13 +251,10 @@ def clear_screen():
     # Para Windows, el comando es 'cls'. Para otros sistemas (Mac/Linux), es 'clear'.
     os.system('cls' if os.name == 'nt' else 'clear')
 
-def show_instructions():
-    """Muestra el mensaje de bienvenida y las instrucciones de instalación."""
-    clear_screen()
-    print("--- Descargador de Videos de YouTube (v3.1 con Carpetas Personalizadas) ---")
-    # Mensaje informativo sobre las dependencias del script.
-    print("""
-===================================================================================================================================================
+INSTRUCTIONS_TEXT = """--- Descargador de Videos de YouTube (v3.2) ---
+© 2025 - 2026 Cristopher Macaya (vTriiXxy) • Todos los derechos reservados.
+Diseñado & Creado con ❤️ | Protegido bajo Licencia MIT (https://github.com/vTriiXxy/vTriiXxy/blob/main/LICENSE)
+===================================================================================================================
 ¡Bienvenido! Antes de empezar, asegúrate de tener todo lo necesario.
 
 Este script depende de tres herramientas externas:
@@ -195,80 +275,71 @@ Este script depende de tres herramientas externas:
 
    Si no tienes 'winget', puedes descargarlo desde https://ffmpeg.org y asegurarte
    de que el ejecutable esté accesible en el PATH de tu sistema.
-===================================================================================================================================================
-""")
-    input("\nPresiona Enter para volver al menú principal...")
+==================================================================================================================="""
+
+def show_instructions(pause=True):
+    """Muestra el mensaje de bienvenida y las instrucciones de instalación."""
+    clear_screen()
+    print(INSTRUCTIONS_TEXT)
+    if pause:
+        input("\nPresiona Enter para volver al menú principal...")
 
 
 def main():
     """Función principal que orquesta la ejecución del script."""
-    # Muestra las instrucciones por primera vez.
-    clear_screen()
-    print("--- Descargador de Videos de YouTube (v3.1 con Carpetas Personalizadas) ---")
-    print("""
-===================================================================================================================================================
-¡Bienvenido! Antes de empezar, asegúrate de tener todo lo necesario.
+    try:
+        # Muestra las instrucciones por primera vez.
+        show_instructions(pause=False)
 
-Este script depende de tres herramientas externas:
-* "yt-dlp":   El motor que descarga los videos.
-* "tqdm":     La librería que crea las barras de progreso visuales.
-* "FFmpeg":   Una herramienta para procesar audio y video (unir, convertir 
-              a MP3, etc.).
+        # Verifica la disponibilidad de FFmpeg
+        check_ffmpeg()
 
---- PASOS DE INSTALACIÓN (Realizar una sola vez) ---
+        # Prepara los directorios de descarga. Si falla, el programa termina.
+        if not setup_download_directories():
+            return
 
-1. Abre una terminal (Símbolo del sistema, PowerShell o Terminal de Windows).
+        # Pausa para que el usuario pueda leer las instrucciones antes de limpiar.
+        input("\nPresiona Enter para continuar al menú principal...")
 
-2. Instala las librerías de Python con este comando:
-   pip install yt-dlp tqdm
+        # Bucle principal del programa que muestra el menú y procesa la entrada.
+        while True:
+            clear_screen() # Limpia la pantalla en cada repetición del menú.
+            choice = show_menu()
+            
+            if choice == '1':
+                mode = 'video'
+            elif choice == '2':
+                mode = 'audio'
+            elif choice == 'i':
+                show_instructions(pause=True)
+                continue
+            elif choice == 'q':
+                print("Saliendo del programa. ¡Hasta luego!")
+                break # Rompe el bucle y finaliza el script.
+            else:
+                print("Opción no válida, por favor intenta de nuevo.")
+                # Pausa para que el usuario vea el mensaje de error.
+                input("Presiona Enter para volver al menú...")
+                continue # Salta al inicio del bucle.
 
-3. Instala FFmpeg (necesario para audio y video). El modo más fácil en Windows es:
-   winget install Gyan.FFmpeg
-
-   Si no tienes 'winget', puedes descargarlo desde https://ffmpeg.org y asegurarte
-   de que el ejecutable esté accesible en el PATH de tu sistema.
-===================================================================================================================================================
-""")
-    
-    # Prepara los directorios de descarga. Si falla, el programa termina.
-    if not setup_download_directories():
-        return
-
-    # Pausa para que el usuario pueda leer las instrucciones antes de limpiar.
-    input("\nPresiona Enter para continuar al menú principal...")
-
-    # Bucle principal del programa que muestra el menú y procesa la entrada.
-    while True:
-        clear_screen() # Limpia la pantalla en cada repetición del menú.
-        choice = show_menu()
-        
-        if choice == '1':
-            mode = 'video'
-        elif choice == '2':
-            mode = 'audio'
-        elif choice == 'i':
-            show_instructions()
-            continue
-        elif choice == 'q':
-            print("Saliendo del programa. ¡Hasta luego!")
-            break # Rompe el bucle y finaliza el script.
-        else:
-            print("Opción no válida, por favor intenta de nuevo.")
-            # Pausa para que el usuario vea el mensaje de error.
-            input("Presiona Enter para volver al menú...")
-            continue # Salta al inicio del bucle.
-
-        # Pide al usuario la URL del video a descargar.
-        url = input(f"Introduce la URL para descargar en modo '{mode.upper()}': ")
-        if url:
-            # Si se proporciona una URL, comienza la descarga.
-            start_download(url, mode)
-            # Pausa después de la descarga para ver el resultado.
-            input("\nProceso terminado. Presiona Enter para volver al menú...")
-        else:
-            # Si no se introduce nada, informa al usuario y vuelve al menú.
-            print("No se introdujo URL. Volviendo al menú.")
-            input("Presiona Enter para continuar...")
+            # Pide al usuario la URL del video a descargar.
+            raw_url = input(f"Introduce la URL para descargar en modo '{mode.upper()}': ")
+            url = raw_url.strip()
+            if url:
+                if not (url.startswith('http://') or url.startswith('https://')):
+                    print("Error: La URL debe comenzar con 'http://' o 'https://'.")
+                    input("Presiona Enter para volver al menú...")
+                    continue
+                # Si se proporciona una URL válida, comienza la descarga.
+                start_download(url, mode)
+                # Pausa después de la descarga para ver el resultado.
+                input("\nProceso terminado. Presiona Enter para volver al menú...")
+            else:
+                # Si no se introduce nada, informa al usuario y vuelve al menú.
+                print("No se introdujo URL. Volviendo al menú.")
+                input("Presiona Enter para continuar...")
+    except KeyboardInterrupt:
+        print("\n\nPrograma finalizado por el usuario. ¡Hasta luego!")
 
 # Punto de entrada del script:
 # Si el archivo se ejecuta directamente (no importado), se llama a la función main().

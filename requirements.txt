@@ -1,2 +1,5 @@
-yt-dlp
-tqdm
+yt-dlp>=2025.1.0
+tqdm>=4.66.0
+fastapi>=0.115.0
+uvicorn>=0.32.0
+httpx>=0.27.0

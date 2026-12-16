@@ -1,116 +1,103 @@
-# 📥 YouTube Video Downloader (v4.0.0)
+<p align="center">
+  <img src="assets/brand/versa-banner.svg" alt="Versa — Daily Utility Suite" width="100%" />
+</p>
 
-Servicio local modular y aplicación CLI en Python para descargar videos de YouTube en **MP4** con selección de resolución o extraer audio (**MP3 / M4A / OPUS / WAV**) con bitrate configurable, metadatos y carátula incrustada.
+<h1 align="center">Versa — Daily Utility Suite</h1>
 
-Diseñado con arquitectura **API-First (`FastAPI` + `SSE`)** para usarlo desde su **Interfaz Web Local**, por **consola/CLI**, o acoplado como microservicio a otros proyectos personales.
+<p align="center">
+  <strong>Suite de utilidades diarias todo en uno para descarga multimedia, gestión de PDF y conversión de formatos.</strong><br/>
+  Sin límites artificiales • Sin cuentas • Diseñada para correr en tu PC local hoy y en tu servidor o VPS mañana.
+</p>
 
 ---
 
-### 🏗️ Estructura del Proyecto
+## ✨ Filosofía y Arquitectura
 
-```text
-Downloader/
-├── downloader_app/               # Paquete principal importable y acoplable
-│   ├── config.py                 # Configuración centralizada por variables de entorno
-│   ├── core/                     # Dominio puro (sin HTTP ni consola)
-│   │   ├── models.py             # DTOs (DownloadOptions, ProgressEvent, VideoInfo, JobStatus)
-│   │   ├── validators.py         # Validadores de URLs, calidades, formatos y cookies
-│   │   ├── system.py             # Detección de FFmpeg, JS runtimes y carpeta Descargas del SO
-│   │   └── engine.py             # Motor yt-dlp con reintentos en cascada y cancelación por hilos
-│   ├── services/
-│   │   └── job_manager.py        # Cola asíncrona multi-tarea y pub/sub para eventos SSE
-│   ├── web/
-│   │   ├── schemas.py            # Contratos Pydantic (OpenAPI / Swagger)
-│   │   ├── app.py                # Microservicio FastAPI (/api/v1/...)
-│   │   └── static/               # Frontend Web Local (HTML + CSS + JS)
-│   └── cli/
-│       └── main.py               # Argumentos CLI y menú interactivo en consola
-├── tests/                        # Suite de pruebas unitarias e integración por capas
-│   ├── test_core.py
-│   ├── test_job_manager.py
-│   ├── test_cli.py
-│   └── test_web_api.py
-├── downloader.py                 # Punto de entrada rápido (`--web`, CLI o menú)
-├── requirements.txt
-├── README.md
-└── LICENSE
+**Versa** nace para reunir en una sola aplicación rápida y privada todas esas herramientas cotidianas que en internet suelen estar bloqueadas tras límites de tamaño, registros obligatorios o anuncios invasivos.
+
+Combina una **interfaz SPA moderna en React + TypeScript + Tailwind CSS** con un **Monolito Modular en Python (`FastAPI` + `SSE`)**:
+
+* ⚡ **Ejecución Híbrida (*Client-First + Backend Native*):** Las herramientas ligeras corren a `0 ms` directo en el navegador, mientras que los trabajos pesados aprovechan motores nativos como `yt-dlp`, `FFmpeg`, `PyMuPDF` y `Office/LibreOffice`.
+* 🖥️ **Modo Dual (`VERSA_MODE=local | server`):**
+  * **`local` (PC Personal):** Guarda tus descargas directo en tu carpeta `Descargas` del sistema operativo, habilita botones para abrir carpetas nativas y arranca sin pantallas de login.
+  * **`server` (Servidor Casero / NAS / VPS):** Aísla cada trabajo en contenedores temporales con **auto-limpieza `TTL`**, entrega todos los archivos vía navegador y permite proteger la suite con un **`PIN` privado (`VERSA_PIN`)**.
+* 🔄 **Bandeja Global en Tiempo Real (`SSE`) y Paleta `Ctrl + K`:** Encola múltiples tareas pesadas en paralelo y cambia libremente entre utilidades sin perder de vista el progreso en vivo.
+
+---
+
+## 🗺️ Estado de Módulos por Fases
+
+| Módulo | Categoría | Motor | Estado |
+| :--- | :--- | :--- | :--- |
+| **Media Downloader** (MP4 hasta 4K / Audio MP3, M4A, OPUS, WAV hasta 320 kbps + carátula) | Multimedia | `yt-dlp` + `FFmpeg` | ✅ **Activo (Fase 1)** |
+| **QR Studio Pro** (Enlaces, Wi-Fi, colores, logo central, exportación `SVG`/`PNG`) | Generadores | React Client-Side (`0 ms`) | 🔜 Fase 2 |
+| **Conversor & Compresor de Imágenes** (`PNG ↔ JPG ↔ WebP`, redimensionado en lote) | Imágenes | Canvas / WebAssembly | 🔜 Fase 2 |
+| **Suite PDF** (`PDF → PNG/JPG` en `.zip`, `Imágenes → PDF`, unir, dividir, comprimir) | Documentos | `PyMuPDF` | 🔜 Fase 3 |
+| **Office a PDF** (`Word / Excel / PowerPoint → PDF`) | Documentos | Word Nativo / LibreOffice | 🔜 Fase 3 |
+| **Estudio Multimedia Local** (Comprimir video, extraer audio local, convertir a GIF) | Multimedia | `FFmpeg` + Docker VPS | 🔜 Fase 4 |
+
+---
+
+## 🚀 Instalación y Puesta en Marcha (`git clone` y correr)
+
+### 1. Requisitos previos
+* **Python 3.10+**
+* **Node.js 18+** *(necesario solo la primera vez para compilar la interfaz React)*
+* **FFmpeg** *(recomendado para combinar video 1080p+/4K y extraer MP3: `winget install Gyan.FFmpeg` en Windows)*
+
+### 2. Clonar e instalar dependencias
+```bash
+git clone https://github.com/vTriiXxy/Versa.git
+cd Versa
+pip install -r requirements.txt
+```
+
+### 3. Iniciar Versa (un solo comando)
+```bash
+python start.py
+```
+> La primera vez que ejecutes `python start.py`, si la carpeta `frontend/dist` aún no está compilada, **Versa instalará y compilará automáticamente la SPA de React** y abrirá tu navegador en **`http://127.0.0.1:8000`**.
+
+#### Opciones útiles de arranque
+```bash
+# Modo Servidor / Red Local o VPS protegido con PIN en el puerto 9000
+python start.py --mode server --port 9000 --pin 2468
+
+# Recompilar la interfaz React manualmente tras cambios en frontend/
+python start.py --rebuild-ui
+
+# Uso clásico directo desde terminal / CLI para descargas rápidas
+python downloader.py "https://www.youtube.com/watch?v=VIDEO_ID" -m video -q 1080p
 ```
 
 ---
 
-### ✨ Características Principales
+## ⚙️ Variables de Entorno (`versa/config.py`)
 
-* 🌐 **Panel Web Local Moderno (`--web`):** Vista previa con miniatura y calidades del video, cola asíncrona con barras de progreso en vivo (Server-Sent Events), cancelación instantánea y acceso directo a tus carpetas MP4/MP3.
-* 🔌 **API REST v1 Documentada (`/docs`):** Lista para integrar con otros servicios locales (dashboards propios, bots, automatizaciones), con CORS configurable y esquema OpenAPI interactivo.
-* 🎬 **Selector de Calidad de Video (MP4):** `best` (máxima), `2160p (4K)`, `1440p (2K)`, `1080p`, `720p`, `480p` y `360p`.
-* 🎵 **Perfiles de Audio + Carátula y Metadatos:** `mp3`, `m4a`, `opus` y `wav` en `320`, `256`, `192` o `128 kbps`, incrustando etiquetas, capítulos y portada cuando aplica.
-* 🗂️ **Detección Real de Carpeta Descargas:** Lee `User Shell Folders` en Windows (ej. `D:\...` o `OneDrive`) y `XDG_DOWNLOAD_DIR` en Linux.
-* ⚡ **Auto-detección de Runtime JS y FFmpeg:** Habilita automáticamente `Node.js`, `Deno`, `Bun` o `QuickJS` (`ejs:github`) y localiza `FFmpeg` incluso en instalaciones de `WinGet`.
-
----
-
-### 🚀 Instalación y Puesta en Marcha
-
-1. **Requisitos previos:** Python 3.10+ y **FFmpeg** (`winget install Gyan.FFmpeg` en Windows).
-2. **Instalar dependencias Python:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. **Iniciar la Interfaz Web Local (recomendado):**
-   ```bash
-   python downloader.py --web
-   ```
-   * **Panel Web:** http://127.0.0.1:8000
-   * **Documentación API (Swagger):** http://127.0.0.1:8000/docs
-
-   *(Opciones adicionales: `--host 0.0.0.0 --port 9000 --no-browser`)*
-
-4. **Uso desde consola (Interactivo o CLI directo):**
-   ```bash
-   # Menú interactivo clásico
-   python downloader.py
-
-   # Consultar metadatos sin descargar
-   python downloader.py "https://www.youtube.com/watch?v=VIDEO_ID" --info
-
-   # Descargar MP4 hasta 1080p o MP3 a 320 kbps
-   python downloader.py "https://www.youtube.com/watch?v=VIDEO_ID" -m video -q 1080p
-   python downloader.py "https://www.youtube.com/watch?v=VIDEO_ID" -m audio -q 320
-   ```
-
-5. **Ejecutar toda la suite de pruebas:**
-   ```bash
-   python -m unittest discover -s tests -v
-   ```
-
----
-
-### 🔗 Integración con Otros Servicios (API REST v1 & Variables de Entorno)
-
-#### Endpoints principales
-* `GET  /api/v1/health` — Estado del servicio, FFmpeg, runtimes JS y rutas activas.
-* `GET  /api/v1/catalog` — Catálogo de modos, resoluciones, formatos y valores por defecto.
-* `GET  /api/v1/info?url=...` — Metadatos, miniatura y resoluciones disponibles de un enlace.
-* `POST /api/v1/jobs` — Encola una nueva descarga en segundo plano (`201 Created`).
-* `GET  /api/v1/jobs` / `GET /api/v1/jobs/{job_id}` — Estado y progreso de las tareas.
-* `POST /api/v1/jobs/{job_id}/cancel` — Cancela una descarga en cola o activa.
-* `DELETE /api/v1/jobs/finished` — Limpia el historial de tareas finalizadas.
-* `GET  /api/v1/events` — Stream **SSE (`text/event-stream`)** con eventos `snapshot`, `job_created`, `job_updated` y `jobs_cleared`.
-
-#### Variables de entorno soportadas (`downloader_app/config.py`)
-| Variable | Valor por defecto | Descripción |
+| Variable | Por defecto | Descripción |
 | :--- | :--- | :--- |
-| `DOWNLOADER_HOST` | `127.0.0.1` | Host de escucha del servidor web |
-| `DOWNLOADER_PORT` | `8000` | Puerto HTTP del servicio |
-| `DOWNLOADER_OUTPUT_DIR` | *(Descargas del SO)* | Carpeta base personalizada para guardar archivos |
-| `DOWNLOADER_MAX_WORKERS` | `2` | Descargas simultáneas máximas en el `JobManager` |
-| `DOWNLOADER_COOKIES` | `auto` | Modo de cookies por defecto (`auto`, `chrome`, `firefox`, `none`, etc.) |
-| `DOWNLOADER_CORS_ORIGINS` | `*` | Orígenes CORS permitidos separados por coma |
+| `VERSA_MODE` | `local` | `local` (PC personal) o `server` (VPS / servidor casero aislado) |
+| `VERSA_HOST` | `127.0.0.1` *(o `0.0.0.0` en server)* | Dirección IP de escucha del servidor |
+| `VERSA_PORT` | `8000` | Puerto HTTP único para Frontend + API |
+| `VERSA_PIN` | *(vacío)* | Si se define, activa pantalla de desbloqueo y middleware de seguridad |
+| `VERSA_TEMP_TTL_MINUTES` | `60` | Minutos antes de auto-eliminar archivos temporales generados |
+| `VERSA_MAX_WORKERS` | `3` | Tareas pesadas simultáneas máximas en `VersaJobManager` |
+| `VERSA_OUTPUT_DIR` | *(Descargas del SO)* | Carpeta destino personalizada en modo `local` |
 
 ---
 
-### ⚖️ Aviso Legal y Licencia
+## 🧪 Ejecutar Pruebas Automatizadas
 
-Software con fines educativos y de uso personal. Publicado bajo **Licencia MIT** (ver [LICENSE](LICENSE)).
+```bash
+python -m unittest discover -s tests -v
+```
+
+*(Nota: la última versión independiente del antiguo descargador antes de evolucionar a **Versa** se conserva intacta en el tag histórico [`v4.0.0`](https://github.com/vTriiXxy/Versa/releases/tag/v4.0.0)).*
+
+---
+
+## ⚖️ Licencia
+
+Software de uso personal y educativo publicado bajo **Licencia MIT** (ver [LICENSE](LICENSE)).
 
 © 2025 - 2026 Cristopher Macaya ([vTriiXxy](https://github.com/vTriiXxy)) • Diseñado & Creado con ❤️

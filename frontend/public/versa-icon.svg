@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <!-- Squircle Background & Glow -->
+    <radialGradient id="icon-bg-glow" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#1E2749" />
+      <stop offset="55%" stop-color="#131930" />
+      <stop offset="100%" stop-color="#0C1020" />
+    </radialGradient>
+
+    <linearGradient id="icon-border" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.42" />
+      <stop offset="50%" stop-color="#6D28D9" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#22C58B" stop-opacity="0.38" />
+    </linearGradient>
+
+    <!-- Right Wing Clip Path -->
+    <clipPath id="icon-right-wing">
+      <path d="M 246 244 L 304 148 C 318 121.8 344 92 380 92 L 444 92 L 342 283 C 314 316 274 304 246 244 Z" />
+    </clipPath>
+
+    <!-- Front Ribbon Clip Path -->
+    <clipPath id="icon-front-ribbon">
+      <path d="M 68 92 L 132 92 C 168 92 194 121.8 208 148 L 272 268 C 287 296 322 304 349 270 L 294 373 C 280 399.2 273 416 256 416 C 239 416 232 399.2 218 373 L 68 92 Z" />
+    </clipPath>
+
+    <linearGradient id="irw-base" x1="396" y1="92" x2="274" y2="286" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#48DA96" />
+      <stop offset="38%" stop-color="#38B5A8" />
+      <stop offset="74%" stop-color="#5954CC" />
+      <stop offset="100%" stop-color="#692ED6" />
+    </linearGradient>
+
+    <linearGradient id="irw-emerald-edge" x1="436" y1="96" x2="320" y2="278" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22C983" />
+      <stop offset="55%" stop-color="#1DB989" />
+      <stop offset="100%" stop-color="#4A5FD0" />
+    </linearGradient>
+
+    <linearGradient id="irw-pocket-shadow" x1="274" y1="230" x2="312" y2="296" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2E1065" stop-opacity="0" />
+      <stop offset="70%" stop-color="#2E1065" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#1E0B4B" stop-opacity="0.62" />
+    </linearGradient>
+
+    <linearGradient id="ifr-top-cyan" x1="76" y1="92" x2="210" y2="195" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#11B3DC" />
+      <stop offset="100%" stop-color="#28C8EB" />
+    </linearGradient>
+
+    <linearGradient id="ifr-mid-aqua" x1="92" y1="142" x2="235" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2BC7EC" />
+      <stop offset="60%" stop-color="#43D7F0" />
+      <stop offset="100%" stop-color="#5CE3F4" />
+    </linearGradient>
+
+    <linearGradient id="ifr-violet-emerald" x1="124" y1="184" x2="288" y2="408" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6F2FD8" />
+      <stop offset="28%" stop-color="#5B48CE" />
+      <stop offset="58%" stop-color="#3E82BE" />
+      <stop offset="84%" stop-color="#28B996" />
+      <stop offset="100%" stop-color="#20C982" />
+    </linearGradient>
+
+    <linearGradient id="ifr-inner-ribbon" x1="196" y1="204" x2="328" y2="378" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5368D6" stop-opacity="0.85" />
+      <stop offset="35%" stop-color="#40C9BE" />
+      <stop offset="72%" stop-color="#3AD59F" />
+      <stop offset="100%" stop-color="#22C883" />
+    </linearGradient>
+
+    <linearGradient id="ifr-bottom-emerald" x1="212" y1="340" x2="312" y2="412" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#24B49A" />
+      <stop offset="55%" stop-color="#21C686" />
+      <stop offset="100%" stop-color="#2AD48E" />
+    </linearGradient>
+  </defs>
+
+  <!-- App Icon Rounded Squircle Container -->
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#icon-bg-glow)" />
+  <rect x="23" y="23" width="466" height="466" rx="109" stroke="url(#icon-border)" stroke-width="6" />
+
+  <!-- Centered Scaled Versa V Mark -->
+  <g transform="translate(56, 62) scale(0.78125)">
+    <g clip-path="url(#icon-right-wing)">
+      <rect x="230" y="84" width="230" height="240" fill="url(#irw-base)" />
+      <path d="M 402 84 L 460 84 L 352 296 L 296 286 C 326 244 366 174 402 84 Z" fill="url(#irw-emerald-edge)" />
+      <path d="M 244 232 C 276 226 308 242 346 274 L 336 310 L 238 296 Z" fill="#6D30DA" fill-opacity="0.45" />
+      <path d="M 246 236 C 274 268 308 292 352 266 L 346 312 L 240 304 Z" fill="url(#irw-pocket-shadow)" />
+    </g>
+
+    <g clip-path="url(#icon-front-ribbon)">
+      <rect x="60" y="84" width="310" height="344" fill="url(#ifr-top-cyan)" />
+      <path d="M 64 136 C 122 132 178 150 232 206 L 246 258 L 64 230 Z" fill="url(#ifr-mid-aqua)" />
+      <path d="M 88 176 C 148 172 198 202 246 266 C 278 308 316 314 356 264 L 360 426 L 84 426 Z" fill="url(#ifr-violet-emerald)" />
+      <path d="M 198 188 C 228 228 258 286 296 312 C 320 328 340 314 356 266 L 328 386 C 292 384 264 358 238 304 C 216 258 206 220 198 188 Z" fill="url(#ifr-inner-ribbon)" />
+      <path d="M 188 352 C 226 382 268 388 320 346 L 312 426 L 188 426 Z" fill="url(#ifr-bottom-emerald)" fill-opacity="0.72" />
+    </g>
+  </g>
+</svg>

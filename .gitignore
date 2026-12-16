@@ -5,13 +5,23 @@ __pycache__/
 *.pyd
 .Python
 
-# Entornos virtuales
+# Entornos virtuales y variables privadas
 venv/
 env/
 .venv/
-.env/
+.env
+.env.*
 
-# Carpetas de descargas
+# Node / Frontend React
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Almacenamiento temporal de Versa
+versa_workspace/
+temp_workspace/
+
+# Carpetas locales de pruebas de descargas
 Downloads/
 Downloads MP3/
 Downloads mp4/

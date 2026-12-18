@@ -223,9 +223,20 @@ export function DashboardView() {
                 </strong>
               </span>
               <span className="px-2 py-0.5 rounded bg-[#0B0E14] border border-slate-800">
+                PyMuPDF:{' '}
+                <strong className={capabilities.engines.pymupdf ? 'text-[#22C883]' : 'text-amber-400'}>
+                  {capabilities.engines.pymupdf ? 'OK' : 'N/A'}
+                </strong>
+              </span>
+              <span className="px-2 py-0.5 rounded bg-[#0B0E14] border border-slate-800">
                 Office:{' '}
-                <strong className="text-slate-200">
-                  {capabilities.engines.office_to_pdf.provider || 'Fase 3'}
+                <strong className={capabilities.engines.office_to_pdf.available ? 'text-[#22C883]' : 'text-slate-400'}>
+                  {capabilities.engines.office_to_pdf.provider === 'ms_office' ||
+                  capabilities.engines.office_to_pdf.provider === 'ms_word'
+                    ? 'MS Office'
+                    : capabilities.engines.office_to_pdf.provider === 'libreoffice'
+                      ? 'LibreOffice'
+                      : 'N/A'}
                 </strong>
               </span>
             </div>

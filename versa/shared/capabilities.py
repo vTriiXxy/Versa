@@ -37,16 +37,29 @@ def find_libreoffice() -> str | None:
     return None
 
 
-def detect_ms_word_windows() -> bool:
-    """Comprueba de forma rápida y sin abrir procesos si Microsoft Word está registrado en Windows."""
+def _has_windows_com_app(prog_id: str) -> bool:
     if os.name != "nt":
         return False
     try:
         import winreg
-        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, r"Word.Application"):
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, prog_id):
             return True
     except OSError:
         return False
+
+
+def detect_ms_word_windows() -> bool:
+    """Comprueba de forma rápida y sin abrir procesos si Microsoft Word está registrado en Windows."""
+    return _has_windows_com_app("Word.Application")
+
+
+def detect_ms_office_apps() -> dict[str, bool]:
+    """Detecta disponibilidad de aplicaciones Microsoft Office registradas en Windows."""
+    return {
+        "word": _has_windows_com_app("Word.Application"),
+        "excel": _has_windows_com_app("Excel.Application"),
+        "powerpoint": _has_windows_com_app("PowerPoint.Application"),
+    }
 
 
 def _has_python_module(module_name: str) -> bool:
@@ -58,10 +71,11 @@ def collect_system_capabilities(config: VersaConfig) -> dict:
     ffmpeg_path = find_ffmpeg()
     js_runtimes = list(detect_js_runtimes().keys())
     libreoffice_path = find_libreoffice()
-    ms_word_available = detect_ms_word_windows()
+    ms_office = detect_ms_office_apps()
+    has_ms_office = any(ms_office.values())
 
-    if ms_word_available:
-        office_engine = "ms_word"
+    if has_ms_office:
+        office_engine = "ms_office"
     elif libreoffice_path is not None:
         office_engine = "libreoffice"
     else:
@@ -97,8 +111,10 @@ def collect_system_capabilities(config: VersaConfig) -> dict:
             "office_to_pdf": {
                 "available": office_engine is not None,
                 "provider": office_engine,
+                "libreoffice": libreoffice_path is not None,
+                "ms_office": ms_office,
             },
-            "pymupdf": _has_python_module("fitz"),
+            "pymupdf": _has_python_module("pymupdf") or _has_python_module("fitz"),
             "pillow": _has_python_module("PIL"),
             "yt_dlp": _has_python_module("yt_dlp"),
         },

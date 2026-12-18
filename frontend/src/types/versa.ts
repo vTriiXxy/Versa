@@ -24,7 +24,13 @@ export interface SystemCapabilities {
     js_runtimes: string[];
     office_to_pdf: {
       available: boolean;
-      provider: 'ms_word' | 'libreoffice' | null;
+      provider: 'ms_office' | 'ms_word' | 'libreoffice' | null;
+      libreoffice?: boolean;
+      ms_office?: {
+        word: boolean;
+        excel: boolean;
+        powerpoint: boolean;
+      };
     };
     pymupdf: boolean;
     pillow: boolean;
@@ -91,6 +97,16 @@ export interface MediaInfo {
   is_playlist: boolean;
   playlist_count: number | null;
   available_heights: number[];
+}
+
+export interface PdfInspectInfo {
+  filename: string;
+  page_count: number;
+  size_bytes: number;
+  title: string | null;
+  author: string | null;
+  first_page_width_pt: number;
+  first_page_height_pt: number;
 }
 
 export interface CreateDownloadJobPayload {

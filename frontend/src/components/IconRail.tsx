@@ -48,7 +48,7 @@ export function IconRail() {
   return (
     <>
       {/* Desktop Slim 64px Icon Rail */}
-      <aside className="hidden md:flex md:flex-col md:w-16 shrink-0 border-r border-slate-800/80 bg-[#080B10] items-center justify-between py-3.5 select-none z-30">
+      <aside className="hidden md:flex md:flex-col md:w-16 shrink-0 border-r border-slate-800/80 bg-[#080B10] items-center justify-between py-3.5 select-none z-30 overflow-y-auto">
         {/* Top Section: Brand + Categories + Active Tools */}
         <div className="flex flex-col items-center gap-3 w-full">
           <button

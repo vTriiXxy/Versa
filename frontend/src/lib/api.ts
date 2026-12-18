@@ -3,6 +3,7 @@ import type {
   CreateDownloadJobPayload,
   DownloaderCatalog,
   MediaInfo,
+  PdfInspectInfo,
   SystemCapabilities,
   VersaJob,
 } from '../types/versa';
@@ -130,5 +131,50 @@ export const versaApi = {
     apiRequest<{ job: VersaJob }>('/api/v1/downloader/jobs', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+
+  inspectPdf: (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return apiRequest<PdfInspectInfo>('/api/v1/pdf/inspect', {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  submitPdfToImages: (formData: FormData) =>
+    apiRequest<{ job: VersaJob }>('/api/v1/pdf/to-images', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  submitPdfMerge: (formData: FormData) =>
+    apiRequest<{ job: VersaJob }>('/api/v1/pdf/merge', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  submitPdfSplit: (formData: FormData) =>
+    apiRequest<{ job: VersaJob }>('/api/v1/pdf/split', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  submitImagesToPdf: (formData: FormData) =>
+    apiRequest<{ job: VersaJob }>('/api/v1/pdf/from-images', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  submitPdfCompress: (formData: FormData) =>
+    apiRequest<{ job: VersaJob }>('/api/v1/pdf/compress', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  submitOfficeToPdf: (formData: FormData) =>
+    apiRequest<{ job: VersaJob }>('/api/v1/office/to-pdf', {
+      method: 'POST',
+      body: formData,
     }),
 };

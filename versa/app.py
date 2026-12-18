@@ -21,6 +21,8 @@ from downloader_app.core.system import get_download_path, open_directory_in_os
 from versa import APP_NAME, APP_TAGLINE, __version__
 from versa.config import VersaConfig
 from versa.modules.downloader.router import create_downloader_router
+from versa.modules.office_converter.router import create_office_router
+from versa.modules.pdf_tools.router import create_pdf_router
 from versa.shared.capabilities import collect_system_capabilities
 from versa.shared.job_manager import VersaJobManager
 from versa.shared.security import SESSION_COOKIE_NAME, PinGuard
@@ -44,6 +46,7 @@ def create_versa_app(
     job_manager: VersaJobManager | None = None,
     temp_storage: TempStorageManager | None = None,
     download_fn: Callable[..., DownloadResult] | None = None,
+    office_convert_fn: Callable[[Path, Path], tuple[Path, str]] | None = None,
     frontend_dist_dir: Path | None = None,
 ) -> FastAPI:
     """Fábrica principal del servidor FastAPI de Versa."""
@@ -92,6 +95,8 @@ def create_versa_app(
     app.state.pin_guard = pin_guard
     if download_fn is not None:
         app.state.download_fn = download_fn
+    if office_convert_fn is not None:
+        app.state.office_convert_fn = office_convert_fn
 
     def verify_access(request: Request) -> None:
         pin_guard.require_auth(request)
@@ -282,8 +287,9 @@ def create_versa_app(
         )
 
     # ── Routers Modulares de Herramientas ────────────────────────────────────
-    downloader_router = create_downloader_router()
-    app.include_router(downloader_router, dependencies=[Depends(verify_access)])
+    app.include_router(create_downloader_router(), dependencies=[Depends(verify_access)])
+    app.include_router(create_pdf_router(), dependencies=[Depends(verify_access)])
+    app.include_router(create_office_router(), dependencies=[Depends(verify_access)])
 
     # ── Activos de Marca (/brand) y Frontend SPA React (/) ───────────────────
     if BRAND_DIR.is_dir():

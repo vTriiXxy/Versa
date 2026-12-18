@@ -9,6 +9,9 @@ import { VersaLogo } from './components/VersaLogo';
 import { VersaProvider, useVersa } from './context/VersaContext';
 import { ImageConverterTool } from './tools/ImageConverterTool';
 import { MediaDownloaderTool } from './tools/MediaDownloaderTool';
+import { OfficeToPdfTool } from './tools/OfficeToPdfTool';
+import { PdfOrganizerTool } from './tools/PdfOrganizerTool';
+import { PdfToImagesTool } from './tools/PdfToImagesTool';
 import { QrStudioTool } from './tools/QrStudioTool';
 import { DashboardView } from './views/DashboardView';
 
@@ -58,6 +61,24 @@ function VersaShell() {
             {openTabs.includes('image-converter') && (
               <div className={activeToolId === 'image-converter' ? 'block' : 'hidden'}>
                 <ImageConverterTool />
+              </div>
+            )}
+
+            {openTabs.includes('pdf-to-image') && (
+              <div className={activeToolId === 'pdf-to-image' ? 'block' : 'hidden'}>
+                <PdfToImagesTool />
+              </div>
+            )}
+
+            {openTabs.includes('pdf-organizer') && (
+              <div className={activeToolId === 'pdf-organizer' ? 'block' : 'hidden'}>
+                <PdfOrganizerTool />
+              </div>
+            )}
+
+            {openTabs.includes('office-to-pdf') && (
+              <div className={activeToolId === 'office-to-pdf' ? 'block' : 'hidden'}>
+                <OfficeToPdfTool />
               </div>
             )}
           </main>

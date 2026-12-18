@@ -109,6 +109,19 @@ export interface PdfInspectInfo {
   first_page_height_pt: number;
 }
 
+export interface LocalMediaInspectInfo {
+  filename: string;
+  size_bytes: number;
+  duration_seconds: number | null;
+  duration_formatted: string;
+  has_video: boolean;
+  has_audio: boolean;
+  width: number | null;
+  height: number | null;
+  video_codec: string | null;
+  audio_codec: string | null;
+}
+
 export interface CreateDownloadJobPayload {
   url: string;
   mode: 'video' | 'audio';

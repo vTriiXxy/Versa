@@ -126,14 +126,13 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     name: 'Estudio FFmpeg Local',
     shortName: 'Conversor Video/Audio',
     description:
-      'Comprime videos pesados para compartir, extrae pistas de audio de archivos locales o convierte clips a GIF.',
+      'Comprime videos pesados para compartir, extrae o convierte audio, genera GIFs nítidos y recorta clips.',
     category: 'multimedia',
     executionMode: 'server',
-    availability: 'phase_4',
-    phaseLabel: 'Fase 4',
+    availability: 'active',
     accent: 'cyan',
     iconName: 'film',
-    keywords: ['ffmpeg', 'video', 'comprimir', 'mp4', 'mkv', 'gif', 'audio', 'local'],
+    keywords: ['ffmpeg', 'video', 'comprimir', 'mp4', 'mkv', 'webm', 'gif', 'audio', 'recortar', 'whatsapp'],
   },
 ];
 

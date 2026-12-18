@@ -8,6 +8,7 @@ import { TopTabsBar } from './components/TopTabsBar';
 import { VersaLogo } from './components/VersaLogo';
 import { VersaProvider, useVersa } from './context/VersaContext';
 import { ImageConverterTool } from './tools/ImageConverterTool';
+import { LocalMediaStudioTool } from './tools/LocalMediaStudioTool';
 import { MediaDownloaderTool } from './tools/MediaDownloaderTool';
 import { OfficeToPdfTool } from './tools/OfficeToPdfTool';
 import { PdfOrganizerTool } from './tools/PdfOrganizerTool';
@@ -79,6 +80,12 @@ function VersaShell() {
             {openTabs.includes('office-to-pdf') && (
               <div className={activeToolId === 'office-to-pdf' ? 'block' : 'hidden'}>
                 <OfficeToPdfTool />
+              </div>
+            )}
+
+            {openTabs.includes('local-media-studio') && (
+              <div className={activeToolId === 'local-media-studio' ? 'block' : 'hidden'}>
+                <LocalMediaStudioTool />
               </div>
             )}
           </main>

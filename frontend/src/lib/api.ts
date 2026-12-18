@@ -2,6 +2,7 @@ import type {
   AuthStatus,
   CreateDownloadJobPayload,
   DownloaderCatalog,
+  LocalMediaInspectInfo,
   MediaInfo,
   PdfInspectInfo,
   SystemCapabilities,
@@ -174,6 +175,39 @@ export const versaApi = {
 
   submitOfficeToPdf: (formData: FormData) =>
     apiRequest<{ job: VersaJob }>('/api/v1/office/to-pdf', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  inspectLocalMedia: (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return apiRequest<LocalMediaInspectInfo>('/api/v1/media/inspect', {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  submitVideoCompress: (formData: FormData) =>
+    apiRequest<{ job: VersaJob }>('/api/v1/media/compress-video', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  submitAudioConvert: (formData: FormData) =>
+    apiRequest<{ job: VersaJob }>('/api/v1/media/convert-audio', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  submitVideoToGif: (formData: FormData) =>
+    apiRequest<{ job: VersaJob }>('/api/v1/media/to-gif', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  submitVideoConvert: (formData: FormData) =>
+    apiRequest<{ job: VersaJob }>('/api/v1/media/convert-video', {
       method: 'POST',
       body: formData,
     }),

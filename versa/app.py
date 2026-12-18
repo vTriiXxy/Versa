@@ -21,6 +21,7 @@ from downloader_app.core.system import get_download_path, open_directory_in_os
 from versa import APP_NAME, APP_TAGLINE, __version__
 from versa.config import VersaConfig
 from versa.modules.downloader.router import create_downloader_router
+from versa.modules.media_converter.router import create_media_converter_router
 from versa.modules.office_converter.router import create_office_router
 from versa.modules.pdf_tools.router import create_pdf_router
 from versa.shared.capabilities import collect_system_capabilities
@@ -290,6 +291,7 @@ def create_versa_app(
     app.include_router(create_downloader_router(), dependencies=[Depends(verify_access)])
     app.include_router(create_pdf_router(), dependencies=[Depends(verify_access)])
     app.include_router(create_office_router(), dependencies=[Depends(verify_access)])
+    app.include_router(create_media_converter_router(), dependencies=[Depends(verify_access)])
 
     # ── Activos de Marca (/brand) y Frontend SPA React (/) ───────────────────
     if BRAND_DIR.is_dir():

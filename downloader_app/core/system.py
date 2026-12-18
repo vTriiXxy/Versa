@@ -75,6 +75,19 @@ def find_ffmpeg() -> str | None:
     return resolved
 
 
+def find_ffprobe() -> str | None:
+    """Retorna la ruta del ejecutable ffprobe desde PATH o junto al binario de ffmpeg."""
+    in_env = shutil.which('ffprobe')
+    if in_env:
+        return in_env
+    ffmpeg_path = find_ffmpeg()
+    if not ffmpeg_path:
+        return None
+    exe_name = 'ffprobe.exe' if os.name == 'nt' else 'ffprobe'
+    sibling = Path(ffmpeg_path).with_name(exe_name)
+    return str(sibling) if sibling.is_file() else None
+
+
 def detect_js_runtimes() -> dict[str, dict[str, str]]:
     """Detecta runtimes JavaScript instalados en el PATH compatibles con yt-dlp (con caché TTL)."""
     global _JS_RUNTIMES_CACHE

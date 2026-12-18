@@ -1,0 +1,25 @@
+services:
+  versa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: versa-suite
+    restart: unless-stopped
+    ports:
+      - "${VERSA_PORT:-8000}:8000"
+    environment:
+      VERSA_MODE: server
+      VERSA_HOST: 0.0.0.0
+      VERSA_PORT: 8000
+      VERSA_PIN: ${VERSA_PIN:-}
+      VERSA_TEMP_DIR: /data/versa_workspace
+      VERSA_TEMP_TTL_MINUTES: ${VERSA_TEMP_TTL_MINUTES:-60}
+      VERSA_MAX_WORKERS: ${VERSA_MAX_WORKERS:-3}
+      VERSA_CONCURRENT_FRAGMENTS: ${VERSA_CONCURRENT_FRAGMENTS:-6}
+      VERSA_FORCE_IPV4: ${VERSA_FORCE_IPV4:-0}
+      VERSA_CORS_ORIGINS: ${VERSA_CORS_ORIGINS:-*}
+    volumes:
+      - versa_workspace:/data/versa_workspace
+
+volumes:
+  versa_workspace:

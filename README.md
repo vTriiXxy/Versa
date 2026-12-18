@@ -34,7 +34,7 @@ Combina una **interfaz SPA moderna en React + TypeScript + Tailwind CSS** con un
 | **Conversor & Compresor de Imágenes** (`PNG ↔ JPG ↔ WebP ↔ ICO`, redimensionado y `.ZIP` en lote) | Imágenes | Canvas API + JSZip (`0 ms`) | ✅ **Activo (Fase 2)** |
 | **Suite PDF** (`PDF → PNG/JPG` en `.zip`, `Imágenes → PDF`, unir, dividir, comprimir) | Documentos | `PyMuPDF` + `Pillow` | ✅ **Activo (Fase 3)** |
 | **Office a PDF** (`Word / Excel / PowerPoint → PDF`) | Documentos | MS Office Nativo / LibreOffice | ✅ **Activo (Fase 3)** |
-| **Estudio Multimedia Local** (Comprimir video, extraer audio local, convertir a GIF) | Multimedia | `FFmpeg` + Docker VPS | 🔜 Fase 4 |
+| **Estudio Multimedia Local** (Comprimir video, extraer/convertir audio, `Video → GIF` y recorte) | Multimedia | `FFmpeg` + `FFprobe` + Docker VPS | ✅ **Activo (Fase 4)** |
 
 ---
 
@@ -69,6 +69,21 @@ python start.py --rebuild-ui
 # Uso clásico directo desde terminal / CLI para descargas rápidas
 python downloader.py "https://www.youtube.com/watch?v=VIDEO_ID" -m video -q 1080p
 ```
+
+---
+
+## 🐳 Despliegue en Servidor Casero / NAS / VPS (Docker)
+
+El repositorio incluye un [`Dockerfile`](Dockerfile) multi-etapa y [`docker-compose.yml`](docker-compose.yml) listos con **Python + React compilado + FFmpeg + LibreOffice + Node.js**:
+
+```bash
+git clone https://github.com/vTriiXxy/Versa.git
+cd Versa
+cp .env.example .env      # Define tu VERSA_PIN antes de exponerlo a internet
+docker compose up -d --build
+```
+
+Versa arrancará automáticamente en modo `server` con limpieza automática por TTL y bloqueo por PIN.
 
 ---
 

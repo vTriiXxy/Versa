@@ -14,9 +14,12 @@ from downloader_app.core import (
     DownloadOptions,
     ProgressEvent,
     VideoInfo,
+    build_audio_format_selector,
     build_video_format_selector,
     build_ydl_opts,
     can_embed_thumbnail,
+    clear_info_cache,
+    clear_system_caches,
     detect_js_runtimes,
     download_media,
     fetch_video_info,
@@ -107,10 +110,18 @@ class TestCoreAndConfig(unittest.TestCase):
     def test_build_ydl_opts_postprocessors(self, _mock_which, _mock_ff, _mock_js):
         a_opts = build_ydl_opts('audio', Path('D:/Out'), audio_quality='320', audio_format='mp3')
         self.assertTrue(a_opts['writethumbnail'])
+        self.assertEqual(a_opts['concurrent_fragment_downloads'], 6)
+        self.assertEqual(a_opts['http_chunk_size'], 10 * 1024 * 1024)
+        self.assertEqual(a_opts['postprocessor_args'], {'ffmpeg': ['-threads', '0']})
         self.assertEqual(
             [p['key'] for p in a_opts['postprocessors']],
             ['FFmpegExtractAudio', 'FFmpegMetadata', 'EmbedThumbnail'],
         )
+
+        m4a_opts = build_ydl_opts('audio', Path('D:/Out'), audio_format='m4a', force_ipv4=True)
+        self.assertIn('ext=m4a', m4a_opts['format'])
+        self.assertEqual(m4a_opts['source_address'], '0.0.0.0')
+        self.assertIn('acodec=opus', build_audio_format_selector('opus'))
 
     def test_validate_url_and_playlist_detection(self):
         ok, clean = validate_url("  https://www.youtube.com/watch?v=dQw4w9WgXcQ  ")
@@ -139,6 +150,15 @@ class TestCoreAndConfig(unittest.TestCase):
         self.assertIsInstance(info, VideoInfo)
         self.assertEqual(info.duration_formatted, '1:01:01')
         self.assertEqual(info.available_heights, (1080, 720))
+
+        # Segunda llamada a otra URL y luego repetida verifica caché TTL sin volver a llamar a YoutubeDL
+        clear_info_cache()
+        fetch_video_info('https://www.youtube.com/watch?v=cached_test')
+        calls_after_first = mock_ydl.extract_info.call_count
+        cached_hit = fetch_video_info('https://www.youtube.com/watch?v=cached_test')
+        self.assertEqual(cached_hit.title, 'Video Prueba')
+        self.assertEqual(mock_ydl.extract_info.call_count, calls_after_first)
+        clear_info_cache()
 
     @patch('downloader_app.core.engine.os.makedirs')
     @patch('downloader_app.core.engine.yt_dlp.YoutubeDL')
@@ -169,6 +189,22 @@ class TestCoreAndConfig(unittest.TestCase):
         self.assertEqual(res.title, 'Clip Real')
         self.assertEqual(events[0].percent, 25.0)
         self.assertEqual(events[1].percent, 100.0)
+
+        # Throttling de bursts rápidos en _make_engine_progress_hook (preservando 1er evento y finished)
+        clear_system_caches()
+        burst_events: list[ProgressEvent] = []
+        hook_fn = engine_mod._make_engine_progress_hook(
+            burst_events.append,
+            None,
+            None,
+            {'title': None, 'thumbnail': None, 'filename': None},
+            throttle_seconds=0.5,
+        )
+        hook_fn({'status': 'downloading', 'filename': 'a.mp4', 'downloaded_bytes': 10, 'total_bytes': 100})
+        hook_fn({'status': 'downloading', 'filename': 'a.mp4', 'downloaded_bytes': 20, 'total_bytes': 100})
+        hook_fn({'status': 'downloading', 'filename': 'a.mp4', 'downloaded_bytes': 30, 'total_bytes': 100})
+        hook_fn({'status': 'finished', 'filename': 'a.mp4'})
+        self.assertEqual([e.percent for e in burst_events], [10.0, 100.0])
 
         # Cancelación mediante threading.Event
         cancel_ev = threading.Event()

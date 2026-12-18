@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import threading
+import time
 from typing import Callable
 
 import yt_dlp
@@ -14,7 +15,11 @@ from yt_dlp import dependencies as ytdlp_deps
 from downloader_app.core.models import (
     DEFAULT_AUDIO_FORMAT,
     DEFAULT_AUDIO_QUALITY,
+    DEFAULT_CONCURRENT_FRAGMENTS,
     DEFAULT_COOKIE_BROWSER,
+    DEFAULT_HTTP_CHUNK_SIZE,
+    DEFAULT_INFO_CACHE_TTL_SECONDS,
+    DEFAULT_PROGRESS_THROTTLE_SECONDS,
     DEFAULT_VIDEO_QUALITY,
     VIDEO_QUALITY_HEIGHTS,
     DownloadCancelledError,
@@ -60,6 +65,30 @@ def can_embed_thumbnail(audio_format: str) -> bool:
     return False
 
 
+_MAX_INFO_CACHE_ENTRIES = 128
+_INFO_CACHE_LOCK = threading.Lock()
+_INFO_CACHE: dict[tuple[str, str], tuple[float, VideoInfo]] = {}
+
+
+def clear_info_cache() -> None:
+    """Limpia la caché temporal en memoria de metadatos de enlaces."""
+    with _INFO_CACHE_LOCK:
+        _INFO_CACHE.clear()
+
+
+def build_audio_format_selector(audio_format: str = DEFAULT_AUDIO_FORMAT) -> str:
+    """
+    Prioriza streams nativos compatibles (M4A/Opus) para permitir empaquetado sin recodificar
+    cuando el formato coincide, reduciendo tiempo de CPU y evitando pérdida generacional.
+    """
+    fmt = validate_audio_format(audio_format)
+    if fmt == 'm4a':
+        return 'bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio/best'
+    if fmt == 'opus':
+        return 'bestaudio[acodec=opus]/bestaudio/best'
+    return 'bestaudio/best'
+
+
 def build_video_format_selector(video_quality: str = DEFAULT_VIDEO_QUALITY, stage: int = 0) -> str:
     """Construye el selector de formato de video para yt-dlp respetando la altura máxima elegida."""
     quality = validate_video_quality(video_quality)
@@ -95,8 +124,11 @@ def build_ydl_opts(
     embed_metadata: bool = True,
     embed_thumbnail: bool = True,
     progress_hooks: list[Callable] | None = None,
+    concurrent_fragments: int = DEFAULT_CONCURRENT_FRAGMENTS,
+    http_chunk_size: int = DEFAULT_HTTP_CHUNK_SIZE,
+    force_ipv4: bool = False,
 ) -> dict:
-    """Construye el diccionario completo de opciones para yt-dlp."""
+    """Construye el diccionario completo de opciones para yt-dlp optimizado en rendimiento."""
     validate_mode(mode)
     v_quality = validate_video_quality(video_quality)
     a_quality = validate_audio_quality(audio_quality)
@@ -110,7 +142,14 @@ def build_ydl_opts(
         'noprogress': True,
         'quiet': True,
         'logger': _YtdlpLogger(),
+        'concurrent_fragment_downloads': max(1, min(16, int(concurrent_fragments))),
+        'http_chunk_size': max(1048576, int(http_chunk_size)),
+        'retries': 5,
+        'fragment_retries': 5,
+        'socket_timeout': 20,
     }
+    if force_ipv4:
+        opts['source_address'] = '0.0.0.0'
 
     js_runtimes = detect_js_runtimes()
     if js_runtimes:
@@ -118,8 +157,10 @@ def build_ydl_opts(
         opts['remote_components'] = ['ejs:github']
 
     ffmpeg_path = find_ffmpeg()
-    if ffmpeg_path and not shutil.which('ffmpeg'):
-        opts['ffmpeg_location'] = str(Path(ffmpeg_path).parent)
+    if ffmpeg_path:
+        if not shutil.which('ffmpeg'):
+            opts['ffmpeg_location'] = str(Path(ffmpeg_path).parent)
+        opts['postprocessor_args'] = {'ffmpeg': ['-threads', '0']}
 
     if c_browser not in ('none', 'auto'):
         opts['cookiesfrombrowser'] = (c_browser,)
@@ -127,7 +168,7 @@ def build_ydl_opts(
     postprocessors = []
 
     if mode == 'audio':
-        opts['format'] = 'bestaudio/best'
+        opts['format'] = build_audio_format_selector(a_format)
         extract_pp = {
             'key': 'FFmpegExtractAudio',
             'preferredcodec': a_format,
@@ -194,9 +235,13 @@ def _is_forbidden_or_format_error(error_msg: str) -> bool:
 def fetch_video_info(
     url: str,
     cookie_browser: str = DEFAULT_COOKIE_BROWSER,
+    *,
+    use_cache: bool = True,
+    force_ipv4: bool = False,
 ) -> VideoInfo:
     """
     Obtiene título, autor, duración, miniatura y resoluciones disponibles sin descargar.
+    Incluye caché temporal TTL en memoria para acelerar consultas repetidas.
     Lanza ValueError si la URL/configuración es inválida o RuntimeError si falla la extracción.
     """
     c_browser = validate_cookie_browser(cookie_browser)
@@ -205,13 +250,28 @@ def fetch_video_info(
         raise ValueError(validated_or_error)
 
     clean_url = validated_or_error
+    cache_key = (clean_url, c_browser)
+    now = time.monotonic()
+
+    if use_cache:
+        with _INFO_CACHE_LOCK:
+            cached = _INFO_CACHE.get(cache_key)
+            if cached is not None:
+                cached_ts, cached_info = cached
+                if (now - cached_ts) < DEFAULT_INFO_CACHE_TTL_SECONDS:
+                    return cached_info
+                _INFO_CACHE.pop(cache_key, None)
+
     opts = {
         'quiet': True,
         'no_warnings': True,
         'skip_download': True,
         'extract_flat': 'in_playlist',
+        'socket_timeout': 15,
         'logger': _YtdlpLogger(),
     }
+    if force_ipv4:
+        opts['source_address'] = '0.0.0.0'
 
     js_runtimes = detect_js_runtimes()
     if js_runtimes:
@@ -249,7 +309,7 @@ def fetch_video_info(
         reverse=True,
     ))
 
-    return VideoInfo(
+    result = VideoInfo(
         title=info.get('title') or 'Sin título',
         uploader=info.get('uploader') or info.get('channel') or 'Desconocido',
         duration=info.get('duration'),
@@ -260,16 +320,37 @@ def fetch_video_info(
         available_heights=heights,
     )
 
+    if use_cache:
+        with _INFO_CACHE_LOCK:
+            if len(_INFO_CACHE) >= _MAX_INFO_CACHE_ENTRIES:
+                expired = [
+                    k for k, (ts, _) in _INFO_CACHE.items()
+                    if (now - ts) >= DEFAULT_INFO_CACHE_TTL_SECONDS
+                ]
+                for k in expired:
+                    _INFO_CACHE.pop(k, None)
+                if len(_INFO_CACHE) >= _MAX_INFO_CACHE_ENTRIES:
+                    oldest_key = next(iter(_INFO_CACHE))
+                    _INFO_CACHE.pop(oldest_key, None)
+            _INFO_CACHE[cache_key] = (now, result)
+
+    return result
+
 
 def _make_engine_progress_hook(
     on_progress: Callable[[ProgressEvent], None] | None,
     raw_hook: Callable[[dict], None] | None,
     cancel_event: threading.Event | None,
     meta_tracker: dict,
+    throttle_seconds: float = DEFAULT_PROGRESS_THROTTLE_SECONDS,
 ) -> Callable[[dict], None]:
-    """Crea un hook de yt-dlp que verifica cancelación, captura título/archivo y emite ProgressEvent."""
+    """Crea un hook de yt-dlp que verifica cancelación, captura título/archivo y emite ProgressEvent con throttling."""
+    last_emit_ts = 0.0
+    last_status: str | None = None
 
     def _hook(d: dict):
+        nonlocal last_emit_ts, last_status
+
         if cancel_event is not None and cancel_event.is_set():
             raise DownloadCancelledError("Descarga cancelada.")
 
@@ -297,6 +378,19 @@ def _make_engine_progress_hook(
                 percent = min(100.0, max(0.0, (downloaded / total) * 100.0))
             elif status == 'finished':
                 percent = 100.0
+
+            now = time.monotonic()
+            should_emit = (
+                status != 'downloading'
+                or status != last_status
+                or (percent is not None and percent >= 100.0)
+                or (now - last_emit_ts) >= throttle_seconds
+            )
+            if not should_emit:
+                return
+
+            last_emit_ts = now
+            last_status = status
 
             on_progress(ProgressEvent(
                 status=status,
@@ -372,6 +466,9 @@ def download_media(
         embed_metadata=opts.embed_metadata,
         embed_thumbnail=opts.embed_thumbnail,
         progress_hooks=[hook],
+        concurrent_fragments=opts.concurrent_fragments,
+        http_chunk_size=opts.http_chunk_size,
+        force_ipv4=opts.force_ipv4,
     )
 
     retried_without_cookies = False

@@ -10,7 +10,10 @@ from pathlib import Path
 import tempfile
 from typing import Literal
 
-from downloader_app.core.models import DEFAULT_COOKIE_BROWSER
+from downloader_app.core.models import (
+    DEFAULT_CONCURRENT_FRAGMENTS,
+    DEFAULT_COOKIE_BROWSER,
+)
 
 AppMode = Literal["local", "server"]
 
@@ -28,6 +31,8 @@ class VersaConfig:
     max_workers: int = 3
     max_job_history: int = 100
     cookie_browser: str = DEFAULT_COOKIE_BROWSER
+    concurrent_fragments: int = DEFAULT_CONCURRENT_FRAGMENTS
+    force_ipv4: bool = False
     cors_origins: tuple[str, ...] = ("*",)
 
     @property
@@ -111,6 +116,23 @@ class VersaConfig:
             or DEFAULT_COOKIE_BROWSER
         ).strip().lower() or DEFAULT_COOKIE_BROWSER
 
+        raw_fragments = (
+            os.environ.get("VERSA_CONCURRENT_FRAGMENTS")
+            or os.environ.get("DOWNLOADER_CONCURRENT_FRAGMENTS")
+            or str(DEFAULT_CONCURRENT_FRAGMENTS)
+        ).strip()
+        try:
+            concurrent_fragments = max(1, min(16, int(raw_fragments)))
+        except ValueError:
+            concurrent_fragments = DEFAULT_CONCURRENT_FRAGMENTS
+
+        raw_ipv4 = (
+            os.environ.get("VERSA_FORCE_IPV4")
+            or os.environ.get("DOWNLOADER_FORCE_IPV4")
+            or "0"
+        ).strip().lower()
+        force_ipv4 = raw_ipv4 in ("1", "true", "yes", "on")
+
         raw_cors = (
             os.environ.get("VERSA_CORS_ORIGINS")
             or os.environ.get("DOWNLOADER_CORS_ORIGINS")
@@ -129,5 +151,7 @@ class VersaConfig:
             max_workers=max_workers,
             max_job_history=max_history,
             cookie_browser=cookie_browser,
+            concurrent_fragments=concurrent_fragments,
+            force_ipv4=force_ipv4,
             cors_origins=cors_origins,
         )

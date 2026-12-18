@@ -7,9 +7,18 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import threading
+import time
 
 from downloader_app.core.models import JS_RUNTIME_BINARIES
 from downloader_app.core.validators import validate_mode
+
+_SYSTEM_CACHE_TTL_SECONDS = 60.0
+_CACHE_LOCK = threading.Lock()
+_FFMPEG_CACHE: tuple[float, str | None] | None = None
+_JS_RUNTIMES_CACHE: tuple[float, dict[str, dict[str, str]]] | None = None
+
+_ORIG_SHUTIL_WHICH = shutil.which
 
 
 def _find_windows_ffmpeg() -> str | None:
@@ -33,16 +42,49 @@ def _find_windows_ffmpeg() -> str | None:
     return None
 
 
+_ORIG_FIND_WINDOWS_FFMPEG = _find_windows_ffmpeg
+
+
+def clear_system_caches() -> None:
+    """Limpia la caché en memoria de FFmpeg y runtimes JS."""
+    global _FFMPEG_CACHE, _JS_RUNTIMES_CACHE
+    with _CACHE_LOCK:
+        _FFMPEG_CACHE = None
+        _JS_RUNTIMES_CACHE = None
+
+
 def find_ffmpeg() -> str | None:
-    """Retorna la ruta del ejecutable ffmpeg si está en el PATH o en WinGet, o None."""
+    """Retorna la ruta del ejecutable ffmpeg (con caché TTL en memoria), o None."""
+    global _FFMPEG_CACHE
+    can_use_cache = (
+        shutil.which is _ORIG_SHUTIL_WHICH
+        and _find_windows_ffmpeg is _ORIG_FIND_WINDOWS_FFMPEG
+    )
+    now = time.monotonic()
+    if can_use_cache:
+        with _CACHE_LOCK:
+            if _FFMPEG_CACHE is not None and (now - _FFMPEG_CACHE[0]) < _SYSTEM_CACHE_TTL_SECONDS:
+                return _FFMPEG_CACHE[1]
+
     path_in_env = shutil.which('ffmpeg')
-    if path_in_env:
-        return path_in_env
-    return _find_windows_ffmpeg()
+    resolved = path_in_env if path_in_env else _find_windows_ffmpeg()
+
+    if can_use_cache:
+        with _CACHE_LOCK:
+            _FFMPEG_CACHE = (now, resolved)
+    return resolved
 
 
 def detect_js_runtimes() -> dict[str, dict[str, str]]:
-    """Detecta runtimes JavaScript instalados en el PATH compatibles con yt-dlp."""
+    """Detecta runtimes JavaScript instalados en el PATH compatibles con yt-dlp (con caché TTL)."""
+    global _JS_RUNTIMES_CACHE
+    can_use_cache = shutil.which is _ORIG_SHUTIL_WHICH
+    now = time.monotonic()
+    if can_use_cache:
+        with _CACHE_LOCK:
+            if _JS_RUNTIMES_CACHE is not None and (now - _JS_RUNTIMES_CACHE[0]) < _SYSTEM_CACHE_TTL_SECONDS:
+                return {k: dict(v) for k, v in _JS_RUNTIMES_CACHE[1].items()}
+
     runtimes = {}
     for runtime_name, binaries in JS_RUNTIME_BINARIES:
         for binary in binaries:
@@ -50,6 +92,10 @@ def detect_js_runtimes() -> dict[str, dict[str, str]]:
             if exe_path:
                 runtimes[runtime_name] = {'path': exe_path}
                 break
+
+    if can_use_cache:
+        with _CACHE_LOCK:
+            _JS_RUNTIMES_CACHE = (now, {k: dict(v) for k, v in runtimes.items()})
     return runtimes
 
 

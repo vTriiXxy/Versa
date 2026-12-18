@@ -82,6 +82,8 @@ python downloader.py "https://www.youtube.com/watch?v=VIDEO_ID" -m video -q 1080
 | `VERSA_PIN` | *(vacío)* | Si se define, activa pantalla de desbloqueo y middleware de seguridad |
 | `VERSA_TEMP_TTL_MINUTES` | `60` | Minutos antes de auto-eliminar archivos temporales generados |
 | `VERSA_MAX_WORKERS` | `3` | Tareas pesadas simultáneas máximas en `VersaJobManager` |
+| `VERSA_CONCURRENT_FRAGMENTS` | `6` | Fragmentos DASH/HLS paralelos por descarga en `yt-dlp` (`1`–`16`) |
+| `VERSA_FORCE_IPV4` | `0` | Si es `1`, fuerza conexiones IPv4 en `yt-dlp` (útil en redes con IPv6 lento) |
 | `VERSA_OUTPUT_DIR` | *(Descargas del SO)* | Carpeta destino personalizada en modo `local` |
 
 ---

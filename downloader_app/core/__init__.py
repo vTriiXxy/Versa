@@ -2,9 +2,11 @@
 API pública del subpaquete de dominio `downloader_app.core`.
 """
 from downloader_app.core.engine import (
+    build_audio_format_selector,
     build_video_format_selector,
     build_ydl_opts,
     can_embed_thumbnail,
+    clear_info_cache,
     download_media,
     fetch_video_info,
 )
@@ -13,7 +15,9 @@ from downloader_app.core.models import (
     AUDIO_QUALITIES,
     DEFAULT_AUDIO_FORMAT,
     DEFAULT_AUDIO_QUALITY,
+    DEFAULT_CONCURRENT_FRAGMENTS,
     DEFAULT_COOKIE_BROWSER,
+    DEFAULT_HTTP_CHUNK_SIZE,
     DEFAULT_VIDEO_QUALITY,
     SUPPORTED_BROWSERS,
     VALID_MODES,
@@ -27,6 +31,7 @@ from downloader_app.core.models import (
     VideoInfo,
 )
 from downloader_app.core.system import (
+    clear_system_caches,
     detect_js_runtimes,
     find_ffmpeg,
     get_download_path,
@@ -48,7 +53,9 @@ __all__ = [
     "AUDIO_QUALITIES",
     "DEFAULT_AUDIO_FORMAT",
     "DEFAULT_AUDIO_QUALITY",
+    "DEFAULT_CONCURRENT_FRAGMENTS",
     "DEFAULT_COOKIE_BROWSER",
+    "DEFAULT_HTTP_CHUNK_SIZE",
     "DEFAULT_VIDEO_QUALITY",
     "SUPPORTED_BROWSERS",
     "VALID_MODES",
@@ -60,9 +67,12 @@ __all__ = [
     "JobStatus",
     "ProgressEvent",
     "VideoInfo",
+    "build_audio_format_selector",
     "build_video_format_selector",
     "build_ydl_opts",
     "can_embed_thumbnail",
+    "clear_info_cache",
+    "clear_system_caches",
     "detect_js_runtimes",
     "download_media",
     "fetch_video_info",

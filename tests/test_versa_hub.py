@@ -43,6 +43,8 @@ class TestVersaHub(unittest.TestCase):
                 "VERSA_PIN": "9876",
                 "VERSA_PORT": "9090",
                 "VERSA_TEMP_TTL_MINUTES": "30",
+                "VERSA_CONCURRENT_FRAGMENTS": "8",
+                "VERSA_FORCE_IPV4": "1",
             },
             clear=False,
         ):
@@ -52,6 +54,8 @@ class TestVersaHub(unittest.TestCase):
             self.assertEqual(cfg.port, 9090)
             self.assertTrue(cfg.auth_enabled)
             self.assertEqual(cfg.temp_ttl_minutes, 30)
+            self.assertEqual(cfg.concurrent_fragments, 8)
+            self.assertTrue(cfg.force_ipv4)
 
     def test_temp_storage_ttl_respects_persistence_flag(self) -> None:
         storage = TempStorageManager(base_dir=self.temp_dir, ttl_minutes=1)

@@ -133,6 +133,8 @@ def enqueue_download_job(
         embed_thumbnail=bool(payload.embed_thumbnail),
         cookie_browser="none" if is_server_mode and c_browser == "auto" else c_browser,
         allow_playlist=bool(payload.allow_playlist),
+        concurrent_fragments=config.concurrent_fragments,
+        force_ipv4=config.force_ipv4,
     )
 
     expected_ext = a_format if mode == "audio" else "mp4"

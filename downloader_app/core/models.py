@@ -27,6 +27,11 @@ DEFAULT_AUDIO_FORMAT = 'mp3'
 DEFAULT_COOKIE_BROWSER = 'auto'
 SUPPORTED_BROWSERS = ('auto', 'chrome', 'edge', 'firefox', 'brave', 'opera', 'vivaldi', 'none')
 
+DEFAULT_CONCURRENT_FRAGMENTS = 6
+DEFAULT_HTTP_CHUNK_SIZE = 10 * 1024 * 1024  # 10 MB por chunk para evitar estrangulamiento
+DEFAULT_INFO_CACHE_TTL_SECONDS = 300
+DEFAULT_PROGRESS_THROTTLE_SECONDS = 0.12
+
 JS_RUNTIME_BINARIES = (
     ('deno', ('deno',)),
     ('node', ('node',)),
@@ -89,6 +94,9 @@ class DownloadOptions:
     embed_thumbnail: bool = True
     cookie_browser: str = DEFAULT_COOKIE_BROWSER
     allow_playlist: bool = False
+    concurrent_fragments: int = DEFAULT_CONCURRENT_FRAGMENTS
+    http_chunk_size: int = DEFAULT_HTTP_CHUNK_SIZE
+    force_ipv4: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -101,6 +109,9 @@ class DownloadOptions:
             "embed_thumbnail": self.embed_thumbnail,
             "cookie_browser": self.cookie_browser,
             "allow_playlist": self.allow_playlist,
+            "concurrent_fragments": self.concurrent_fragments,
+            "http_chunk_size": self.http_chunk_size,
+            "force_ipv4": self.force_ipv4,
         }
 
 

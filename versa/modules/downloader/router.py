@@ -62,7 +62,12 @@ def create_downloader_router() -> APIRouter:
         cfg = request.app.state.config
         effective_cookies = "none" if cfg.mode == "server" and cookies == "auto" else cookies
         try:
-            info = await asyncio.to_thread(fetch_video_info, url, effective_cookies)
+            info = await asyncio.to_thread(
+                fetch_video_info,
+                url,
+                effective_cookies,
+                force_ipv4=cfg.force_ipv4,
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except RuntimeError as exc:

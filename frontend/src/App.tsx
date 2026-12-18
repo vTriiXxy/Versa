@@ -7,7 +7,9 @@ import { ToastStack } from './components/ToastStack';
 import { TopTabsBar } from './components/TopTabsBar';
 import { VersaLogo } from './components/VersaLogo';
 import { VersaProvider, useVersa } from './context/VersaContext';
+import { ImageConverterTool } from './tools/ImageConverterTool';
 import { MediaDownloaderTool } from './tools/MediaDownloaderTool';
+import { QrStudioTool } from './tools/QrStudioTool';
 import { DashboardView } from './views/DashboardView';
 
 function VersaShell() {
@@ -44,6 +46,18 @@ function VersaShell() {
             {openTabs.includes('downloader') && (
               <div className={activeToolId === 'downloader' ? 'block' : 'hidden'}>
                 <MediaDownloaderTool />
+              </div>
+            )}
+
+            {openTabs.includes('qr-studio') && (
+              <div className={activeToolId === 'qr-studio' ? 'block' : 'hidden'}>
+                <QrStudioTool />
+              </div>
+            )}
+
+            {openTabs.includes('image-converter') && (
+              <div className={activeToolId === 'image-converter' ? 'block' : 'hidden'}>
+                <ImageConverterTool />
               </div>
             )}
           </main>

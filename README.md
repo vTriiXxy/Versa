@@ -30,8 +30,8 @@ Combina una **interfaz SPA moderna en React + TypeScript + Tailwind CSS** con un
 | Módulo | Categoría | Motor | Estado |
 | :--- | :--- | :--- | :--- |
 | **Media Downloader** (MP4 hasta 4K / Audio MP3, M4A, OPUS, WAV hasta 320 kbps + carátula) | Multimedia | `yt-dlp` + `FFmpeg` | ✅ **Activo (Fase 1)** |
-| **QR Studio Pro** (Enlaces, Wi-Fi, colores, logo central, exportación `SVG`/`PNG`) | Generadores | React Client-Side (`0 ms`) | 🔜 Fase 2 |
-| **Conversor & Compresor de Imágenes** (`PNG ↔ JPG ↔ WebP`, redimensionado en lote) | Imágenes | Canvas / WebAssembly | 🔜 Fase 2 |
+| **QR Studio Pro** (Enlaces, Wi-Fi, WhatsApp, colores, logo central, exportación `SVG`/`PNG`) | Generadores | React Client-Side (`0 ms`) | ✅ **Activo (Fase 2)** |
+| **Conversor & Compresor de Imágenes** (`PNG ↔ JPG ↔ WebP ↔ ICO`, redimensionado y `.ZIP` en lote) | Imágenes | Canvas API + JSZip (`0 ms`) | ✅ **Activo (Fase 2)** |
 | **Suite PDF** (`PDF → PNG/JPG` en `.zip`, `Imágenes → PDF`, unir, dividir, comprimir) | Documentos | `PyMuPDF` | 🔜 Fase 3 |
 | **Office a PDF** (`Word / Excel / PowerPoint → PDF`) | Documentos | Word Nativo / LibreOffice | 🔜 Fase 3 |
 | **Estudio Multimedia Local** (Comprimir video, extraer audio local, convertir a GIF) | Multimedia | `FFmpeg` + Docker VPS | 🔜 Fase 4 |

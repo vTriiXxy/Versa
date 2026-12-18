@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
+  Activity,
   ClipboardPaste,
   Download,
   Film,
@@ -9,9 +10,7 @@ import {
   Music,
   Search,
   Sparkles,
-  Trash2,
 } from 'lucide-react';
-import { JobCard } from '../components/JobDrawer';
 import { useVersa } from '../context/VersaContext';
 import { versaApi } from '../lib/api';
 import type { DownloaderCatalog, MediaInfo } from '../types/versa';
@@ -30,9 +29,10 @@ export function MediaDownloaderTool() {
   const {
     capabilities,
     jobs,
+    isQueueDocked,
     upsertJobLocal,
-    clearFinishedJobs,
     openLocalFolder,
+    setDrawerOpen,
     notify,
   } = useVersa();
 
@@ -75,18 +75,9 @@ export function MediaDownloaderTool() {
     };
   }, [notify]);
 
-  const downloaderJobs = useMemo(
-    () => jobs.filter((j) => j.tool_id === 'downloader'),
-    [jobs],
-  );
-
-  const hasFinishedDownloaderJobs = useMemo(
-    () =>
-      downloaderJobs.some(
-        (j) => j.status === 'completed' || j.status === 'failed' || j.status === 'cancelled',
-      ),
-    [downloaderJobs],
-  );
+  const activeDownloaderCount = jobs.filter(
+    (j) => j.tool_id === 'downloader' && (j.status === 'queued' || j.status === 'running'),
+  ).length;
 
   const handlePaste = async () => {
     try {
@@ -144,7 +135,7 @@ export function MediaDownloaderTool() {
         thumbnail: mediaInfo?.webpage_url === clean ? mediaInfo.thumbnail : undefined,
       });
       upsertJobLocal(res.job);
-      notify('Descarga agregada a la cola de Versa.', 'success');
+      notify('Descarga enviada a la Cola en Vivo.', 'success');
     } catch (err) {
       notify((err as Error).message || 'Error al encolar la descarga.', 'error');
     } finally {
@@ -173,9 +164,9 @@ export function MediaDownloaderTool() {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left Column: Downloader Form */}
-      <section className="lg:col-span-7 rounded-3xl bg-[#121931]/95 border border-slate-800/90 p-6 sm:p-7 shadow-2xl space-y-6">
+    <div className="max-w-3xl mx-auto space-y-5">
+      <section className="rounded-2xl bg-[#121722]/95 border border-slate-800/90 p-5 sm:p-7 shadow-2xl space-y-6">
+        {/* Tool Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15B8DF] mb-1">
@@ -184,20 +175,34 @@ export function MediaDownloaderTool() {
             </div>
             <h1 className="text-xl font-extrabold text-white">Media Downloader</h1>
             <p className="text-xs text-slate-400">
-              Video MP4 hasta 4K o audio de alta fidelidad con metadatos y portada incrustada
+              Descarga MP4 hasta 4K o extrae audio de alta fidelidad; monitorea el progreso en tu
+              cola lateral
             </p>
           </div>
 
-          {capabilities?.allow_open_folder && (
-            <button
-              type="button"
-              onClick={() => void openLocalFolder(mode === 'audio' ? 'audio' : 'video')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0C1122] hover:bg-slate-800 border border-slate-700/70 px-3 py-2 text-xs font-medium text-slate-200 transition cursor-pointer"
-            >
-              <FolderOpen className="w-3.5 h-3.5 text-[#15B8DF]" />
-              <span>Abrir carpeta {mode === 'audio' ? 'MP3' : 'MP4'}</span>
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {capabilities?.allow_open_folder && (
+              <button
+                type="button"
+                onClick={() => void openLocalFolder(mode === 'audio' ? 'audio' : 'video')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B0E14] hover:bg-[#19202F] border border-slate-800 px-3 py-2 text-xs font-medium text-slate-200 transition cursor-pointer"
+              >
+                <FolderOpen className="w-3.5 h-3.5 text-[#15B8DF]" />
+                <span>Carpeta {mode === 'audio' ? 'MP3' : 'MP4'}</span>
+              </button>
+            )}
+
+            {(!isQueueDocked || activeDownloaderCount > 0) && (
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="xl:hidden inline-flex items-center gap-1.5 rounded-xl bg-cyan-500/15 border border-cyan-500/35 px-3 py-2 text-xs font-semibold text-cyan-100 cursor-pointer"
+              >
+                <Activity className="w-3.5 h-3.5 text-[#15B8DF]" />
+                <span>Ver Cola ({activeDownloaderCount})</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -217,7 +222,7 @@ export function MediaDownloaderTool() {
                     if (mediaInfo) setMediaInfo(null);
                   }}
                   placeholder="https://www.youtube.com/watch?v=..."
-                  className="w-full rounded-xl bg-[#0B1020] border border-slate-700/80 pl-3.5 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#15B8DF]"
+                  className="w-full rounded-xl bg-[#0B0E14] border border-slate-700/80 pl-3.5 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#15B8DF]"
                 />
                 <button
                   type="button"
@@ -233,7 +238,7 @@ export function MediaDownloaderTool() {
                 type="button"
                 onClick={() => void handleInspect()}
                 disabled={inspecting || !url.trim()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-100 transition cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#19202F] hover:bg-slate-700/80 disabled:opacity-50 border border-slate-700/80 px-4 py-2.5 text-xs font-semibold text-slate-100 transition cursor-pointer shrink-0"
               >
                 {inspecting ? (
                   <Loader2 className="w-4 h-4 animate-spin text-[#15B8DF]" />
@@ -247,21 +252,21 @@ export function MediaDownloaderTool() {
 
           {/* Live Media Info Preview Card */}
           {mediaInfo && (
-            <div className="rounded-2xl bg-[#0C1224] border border-cyan-500/30 p-3.5 flex flex-col sm:flex-row gap-3.5 items-start">
+            <div className="rounded-xl bg-[#0B0E14] border border-cyan-500/35 p-3.5 flex flex-col sm:flex-row gap-3.5 items-start">
               {mediaInfo.thumbnail && (
                 <img
                   src={mediaInfo.thumbnail}
                   alt={mediaInfo.title}
-                  className="w-full sm:w-36 h-22 object-cover rounded-xl border border-slate-800 shrink-0"
+                  className="w-full sm:w-40 h-24 object-cover rounded-lg border border-slate-800 shrink-0"
                 />
               )}
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-cyan-500/15 text-[#15B8DF]">
+                  <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-cyan-500/15 text-[#15B8DF]">
                     {mediaInfo.duration_formatted}
                   </span>
                   {mediaInfo.is_playlist && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-300">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-violet-500/20 text-violet-300">
                       <ListVideo className="w-3 h-3" />
                       Playlist ({mediaInfo.playlist_count || '?'} ítems)
                     </span>
@@ -271,10 +276,10 @@ export function MediaDownloaderTool() {
                 <p className="text-xs text-slate-400 truncate">{mediaInfo.uploader}</p>
                 {mediaInfo.available_heights.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-0.5">
-                    {mediaInfo.available_heights.slice(0, 6).map((h) => (
+                    {mediaInfo.available_heights.slice(0, 7).map((h) => (
                       <span
                         key={h}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-300"
+                        className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300"
                       >
                         {h}p
                       </span>
@@ -292,10 +297,10 @@ export function MediaDownloaderTool() {
               <button
                 type="button"
                 onClick={() => setMode('video')}
-                className={`flex items-center justify-center gap-2.5 rounded-2xl p-3.5 border text-sm font-semibold transition cursor-pointer ${
+                className={`flex items-center justify-center gap-2.5 rounded-xl p-3 border text-sm font-semibold transition cursor-pointer ${
                   mode === 'video'
-                    ? 'bg-gradient-to-r from-[#15B8DF]/20 to-[#6F2FD8]/15 border-[#15B8DF] text-white shadow-lg shadow-cyan-950/30'
-                    : 'bg-[#0C1224] border-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-cyan-500/15 border-[#15B8DF] text-white'
+                    : 'bg-[#0B0E14] border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Film className="w-4 h-4 text-[#15B8DF]" />
@@ -305,10 +310,10 @@ export function MediaDownloaderTool() {
               <button
                 type="button"
                 onClick={() => setMode('audio')}
-                className={`flex items-center justify-center gap-2.5 rounded-2xl p-3.5 border text-sm font-semibold transition cursor-pointer ${
+                className={`flex items-center justify-center gap-2.5 rounded-xl p-3 border text-sm font-semibold transition cursor-pointer ${
                   mode === 'audio'
-                    ? 'bg-gradient-to-r from-[#22C883]/20 to-[#15B8DF]/15 border-[#22C883] text-white shadow-lg shadow-emerald-950/30'
-                    : 'bg-[#0C1224] border-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-emerald-500/15 border-[#22C883] text-white'
+                    : 'bg-[#0B0E14] border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Music className="w-4 h-4 text-[#22C883]" />
@@ -342,8 +347,8 @@ export function MediaDownloaderTool() {
                         videoQuality === q
                           ? 'bg-[#15B8DF] text-slate-950 border-[#15B8DF]'
                           : unavailableInPreview
-                            ? 'bg-[#0B1020]/60 border-slate-800/70 text-slate-500 hover:text-slate-300'
-                            : 'bg-[#0B1020] border-slate-800 text-slate-300 hover:border-slate-600'
+                            ? 'bg-[#0B0E14]/60 border-slate-800/70 text-slate-500 hover:text-slate-300'
+                            : 'bg-[#0B0E14] border-slate-800 text-slate-300 hover:border-slate-600'
                       }`}
                     >
                       {VIDEO_QUALITY_LABELS[q] || q}
@@ -365,7 +370,7 @@ export function MediaDownloaderTool() {
                       className={`rounded-xl py-2 text-xs font-bold uppercase border transition cursor-pointer ${
                         audioFormat === fmt
                           ? 'bg-[#22C883] text-slate-950 border-[#22C883]'
-                          : 'bg-[#0B1020] border-slate-800 text-slate-300 hover:border-slate-600'
+                          : 'bg-[#0B0E14] border-slate-800 text-slate-300 hover:border-slate-600'
                       }`}
                     >
                       {fmt}
@@ -387,7 +392,7 @@ export function MediaDownloaderTool() {
                       className={`rounded-xl py-2 text-xs font-semibold border transition cursor-pointer ${
                         audioQuality === kbps
                           ? 'bg-[#15B8DF] text-slate-950 border-[#15B8DF]'
-                          : 'bg-[#0B1020] border-slate-800 text-slate-300 hover:border-slate-600'
+                          : 'bg-[#0B0E14] border-slate-800 text-slate-300 hover:border-slate-600'
                       }`}
                     >
                       {kbps}k
@@ -399,7 +404,7 @@ export function MediaDownloaderTool() {
           )}
 
           {/* Postprocessing & Advanced Options */}
-          <div className="rounded-2xl bg-[#0C1224] border border-slate-800/90 p-4 space-y-3">
+          <div className="rounded-xl bg-[#0B0E14] border border-slate-800/90 p-4 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
                 <input
@@ -433,12 +438,12 @@ export function MediaDownloaderTool() {
             </div>
 
             {capabilities?.mode !== 'server' && (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-slate-800/80 text-xs">
                 <span className="text-slate-400">Cookies de navegador (videos con restricción):</span>
                 <select
                   value={cookieBrowser}
                   onChange={(e) => setCookieBrowser(e.target.value)}
-                  className="rounded-lg bg-[#131930] border border-slate-700 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#15B8DF]"
+                  className="rounded-lg bg-[#121722] border border-slate-700 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#15B8DF]"
                 >
                   {browsers.map((b) => (
                     <option key={b} value={b}>
@@ -458,7 +463,7 @@ export function MediaDownloaderTool() {
           <button
             type="submit"
             disabled={submitting || !url.trim()}
-            className="w-full flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#15B8DF] via-[#5B48CE] to-[#22C883] px-5 py-3.5 text-sm font-bold text-white shadow-xl shadow-cyan-950/40 hover:opacity-95 disabled:opacity-45 transition cursor-pointer"
+            className="w-full flex items-center justify-center gap-2.5 rounded-xl bg-[#15B8DF] hover:bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-950/30 disabled:opacity-45 transition cursor-pointer"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -475,8 +480,8 @@ export function MediaDownloaderTool() {
           </button>
 
           {capabilities?.mode === 'local' && capabilities.directories.downloads_dir && (
-            <p className="text-[11px] text-center text-slate-500 truncate">
-              Guardado directo en:{' '}
+            <p className="text-[11px] font-mono text-center text-slate-500 truncate">
+              Guardado local en:{' '}
               <span className="text-slate-400">
                 {mode === 'audio'
                   ? capabilities.directories.audio_dir
@@ -485,48 +490,6 @@ export function MediaDownloaderTool() {
             </p>
           )}
         </form>
-      </section>
-
-      {/* Right Column: Live Downloader Queue */}
-      <section className="lg:col-span-5 rounded-3xl bg-[#121931]/90 border border-slate-800/90 p-6 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
-          <div>
-            <h2 className="text-base font-bold text-white">Cola Multimedia</h2>
-            <p className="text-xs text-slate-400">
-              Sigue avanzando en segundo plano aunque cambies de herramienta
-            </p>
-          </div>
-
-          {hasFinishedDownloaderJobs && (
-            <button
-              type="button"
-              onClick={() => void clearFinishedJobs('downloader')}
-              className="inline-flex items-center gap-1 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 px-2.5 py-1.5 text-xs text-slate-300 hover:text-white transition cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Limpiar</span>
-            </button>
-          )}
-        </div>
-
-        {downloaderJobs.length === 0 ? (
-          <div className="py-14 text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-[#0B1020] border border-slate-800 flex items-center justify-center mx-auto text-slate-500">
-              <Download className="w-5 h-5" />
-            </div>
-            <p className="text-sm font-medium text-slate-300">Sin descargas recientes</p>
-            <p className="text-xs text-slate-500 max-w-xs mx-auto">
-              Pega un enlace a la izquierda para encolar videos en paralelo con progreso SSE en
-              tiempo real.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3 max-h-[620px] overflow-y-auto pr-1">
-            {downloaderJobs.map((job) => (
-              <JobCard key={job.id} job={job} />
-            ))}
-          </div>
-        )}
       </section>
     </div>
   );

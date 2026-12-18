@@ -4,27 +4,26 @@ import {
   Cpu,
   Search,
   Server,
-  Sparkles,
   Star,
   Zap,
 } from 'lucide-react';
 import { ToolIcon } from '../components/ToolIcon';
-import { VersaLogo } from '../components/VersaLogo';
 import { useVersa } from '../context/VersaContext';
 import { TOOL_CATEGORIES, TOOLS_REGISTRY } from '../registry/tools';
 import type { ToolDefinition } from '../types/versa';
 
 function ToolCard({ tool }: { tool: ToolDefinition }) {
-  const { favorites, toggleFavorite, openTool } = useVersa();
+  const { favorites, toggleFavorite, openTool, openTabs } = useVersa();
   const isFav = favorites.includes(tool.id);
   const isActive = tool.availability === 'active';
+  const isOpenInTab = openTabs.includes(tool.id);
 
   const accentBorder =
     tool.accent === 'cyan'
       ? 'hover:border-[#15B8DF]/55'
       : tool.accent === 'emerald'
         ? 'hover:border-[#22C883]/55'
-        : 'hover:border-[#6F2FD8]/55';
+        : 'hover:border-violet-500/55';
 
   const iconBg =
     tool.accent === 'cyan'
@@ -33,27 +32,36 @@ function ToolCard({ tool }: { tool: ToolDefinition }) {
         ? 'bg-emerald-500/12 text-[#22C883] border-emerald-500/25'
         : 'bg-violet-500/15 text-violet-300 border-violet-500/30';
 
+  const categoryColor =
+    tool.accent === 'cyan'
+      ? 'text-[#15B8DF]'
+      : tool.accent === 'emerald'
+        ? 'text-[#22C883]'
+        : 'text-violet-300';
+
   return (
     <div
       onClick={() => openTool(tool.id)}
-      className={`group relative rounded-2xl bg-[#121931]/90 border border-slate-800/90 p-5 flex flex-col justify-between transition duration-200 cursor-pointer ${
-        isActive ? `${accentBorder} hover:-translate-y-0.5 shadow-lg shadow-slate-950/40` : 'opacity-80 hover:opacity-100'
+      className={`group relative rounded-2xl bg-[#121722] border border-slate-800/90 p-4 sm:p-5 flex flex-col justify-between transition duration-200 cursor-pointer ${
+        isActive
+          ? `${accentBorder} hover:bg-[#151C2A] shadow-lg shadow-black/20`
+          : 'opacity-75 hover:opacity-100 hover:border-slate-700/80'
       }`}
     >
       <div>
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div className={`w-11 h-11 rounded-xl border flex items-center justify-center ${iconBg}`}>
+        <div className="flex items-start justify-between gap-3 mb-3.5">
+          <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${iconBg}`}>
             <ToolIcon name={tool.iconName} className="w-5 h-5" />
           </div>
 
           <div className="flex items-center gap-1.5">
             {isActive ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#22C883]" />
-                Disponible
+                {isOpenInTab ? 'Abierta' : 'Activa'}
               </span>
             ) : (
-              <span className="inline-flex items-center rounded-full bg-slate-800/90 border border-slate-700/80 px-2.5 py-0.5 text-[10px] font-semibold text-slate-400">
+              <span className="inline-flex items-center rounded-full bg-slate-800/90 border border-slate-700/80 px-2 py-0.5 text-[10px] font-semibold text-slate-400">
                 {tool.phaseLabel}
               </span>
             )}
@@ -64,31 +72,34 @@ function ToolCard({ tool }: { tool: ToolDefinition }) {
                 e.stopPropagation();
                 toggleFavorite(tool.id);
               }}
-              className="rounded-lg p-1.5 text-slate-500 hover:text-amber-400 hover:bg-slate-800/70 transition cursor-pointer"
+              className="rounded-lg p-1 text-slate-500 hover:text-amber-400 hover:bg-slate-800/70 transition cursor-pointer"
               title={isFav ? 'Quitar de favoritos' : 'Fijar en favoritos'}
             >
-              <Star className={`w-4 h-4 ${isFav ? 'text-amber-400 fill-amber-400' : ''}`} />
+              <Star className={`w-3.5 h-3.5 ${isFav ? 'text-amber-400 fill-amber-400' : ''}`} />
             </button>
           </div>
         </div>
 
-        <h3 className="text-base font-bold text-white group-hover:text-cyan-100 transition">
+        <span className={`text-[10px] font-bold uppercase tracking-wider ${categoryColor}`}>
+          {TOOL_CATEGORIES.find((c) => c.id === tool.category)?.label}
+        </span>
+        <h3 className="text-sm sm:text-base font-bold text-white mt-0.5 group-hover:text-cyan-100 transition">
           {tool.name}
         </h3>
-        <p className="text-xs text-slate-400 leading-relaxed mt-1.5">{tool.description}</p>
+        <p className="text-xs text-slate-400 leading-relaxed mt-1">{tool.description}</p>
       </div>
 
-      <div className="flex items-center justify-between pt-4 mt-4 border-t border-slate-800/80 text-[11px]">
+      <div className="flex items-center justify-between pt-3.5 mt-4 border-t border-slate-800/80 text-[11px]">
         <span className="inline-flex items-center gap-1 text-slate-400">
           {tool.executionMode === 'client' ? (
             <>
               <Zap className="w-3.5 h-3.5 text-[#22C883]" />
-              <span>Instantáneo (Navegador)</span>
+              <span>0 ms (Navegador)</span>
             </>
           ) : (
             <>
               <Server className="w-3.5 h-3.5 text-[#15B8DF]" />
-              <span>Motor Local / FastAPI</span>
+              <span>Motor Python</span>
             </>
           )}
         </span>
@@ -98,7 +109,7 @@ function ToolCard({ tool }: { tool: ToolDefinition }) {
             isActive ? 'text-[#15B8DF] group-hover:translate-x-0.5 transition' : 'text-slate-500'
           }`}
         >
-          <span>{isActive ? 'Abrir' : 'Próximamente'}</span>
+          <span>{isActive ? 'Abrir pestaña' : 'Próximamente'}</span>
           {isActive && <ArrowUpRight className="w-3.5 h-3.5" />}
         </span>
       </div>
@@ -107,7 +118,7 @@ function ToolCard({ tool }: { tool: ToolDefinition }) {
 }
 
 export function DashboardView() {
-  const { selectedCategory, navigateHome, capabilities } = useVersa();
+  const { selectedCategory, navigateHome, capabilities, favorites } = useVersa();
   const [filterText, setFilterText] = useState('');
 
   const filteredTools = useMemo(() => {
@@ -122,97 +133,134 @@ export function DashboardView() {
     });
   }, [filterText, selectedCategory]);
 
+  const favoriteTools = useMemo(
+    () => filteredTools.filter((t) => favorites.includes(t.id)),
+    [favorites, filteredTools],
+  );
   const activeTools = filteredTools.filter((t) => t.availability === 'active');
   const upcomingTools = filteredTools.filter((t) => t.availability !== 'active');
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
-      {/* Hero Suite Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#131B36] via-[#10172D] to-[#0D1326] border border-slate-800/90 p-6 sm:p-8 shadow-2xl">
-        <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#15B8DF]/10 blur-3xl pointer-events-none" />
-        <div className="absolute right-24 -bottom-20 w-64 h-64 rounded-full bg-[#6F2FD8]/12 blur-3xl pointer-events-none" />
-
-        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-slate-900/80 border border-slate-700/70 px-3 py-1 text-xs text-cyan-200">
-              <Sparkles className="w-3.5 h-3.5 text-[#15B8DF]" />
-              <span>Sin límites • Sin cuentas • Procesamiento híbrido privado</span>
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Compact Workspace Header + Inline Filter + Diagnostics */}
+      <section className="rounded-2xl bg-[#121722]/90 border border-slate-800/90 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                Estación de Utilidades Versa
+              </h1>
+              {capabilities && (
+                <span className="px-2 py-0.5 rounded-md bg-cyan-500/12 border border-cyan-500/25 text-[10px] font-bold uppercase text-[#15B8DF]">
+                  {capabilities.mode}
+                </span>
+              )}
             </div>
-
-            <div className="flex items-center gap-3.5">
-              <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-[#0B1020] border border-indigo-500/30 items-center justify-center shrink-0">
-                <VersaLogo size={32} />
-              </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                  Versa Utility Suite
-                </h1>
-                <p className="text-sm text-slate-400 mt-0.5">
-                  Descarga multimedia, gestión de PDF y conversión de formatos desde un único panel.
-                </p>
-              </div>
-            </div>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Abre herramientas en pestañas independientes mientras la cola SSE sigue visible en tu estación
+            </p>
           </div>
 
-          {/* Inline Instant Filter */}
-          <div className="w-full md:w-80">
+          <div className="w-full md:w-76">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#15B8DF] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#15B8DF] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
-                placeholder="Filtrar por formato (mp4, pdf, qr, png)..."
-                className="w-full rounded-2xl bg-[#0B1020]/90 border border-slate-700/80 pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#15B8DF]"
+                placeholder="Filtrar (mp4, pdf, word, qr)..."
+                className="w-full rounded-xl bg-[#0B0E14] border border-slate-800 pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#15B8DF]"
               />
             </div>
           </div>
         </div>
 
-        {/* Category Pills */}
-        <div className="relative flex flex-wrap items-center gap-2 mt-6 pt-5 border-t border-slate-800/80">
-          <button
-            type="button"
-            onClick={() => navigateHome('all')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-              selectedCategory === 'all'
-                ? 'bg-[#15B8DF] text-slate-950'
-                : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800 border border-slate-800'
-            }`}
-          >
-            Todas ({TOOLS_REGISTRY.length})
-          </button>
-
-          {TOOL_CATEGORIES.map((cat) => (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/80">
+          {/* Category Filter Pills */}
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
-              key={cat.id}
               type="button"
-              onClick={() => navigateHome(cat.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer ${
-                selectedCategory === cat.id
-                  ? 'bg-[#15B8DF] text-slate-950 font-semibold'
-                  : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800 border border-slate-800'
+              onClick={() => navigateHome('all')}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                selectedCategory === 'all'
+                  ? 'bg-[#15B8DF] text-slate-950'
+                  : 'bg-[#0B0E14] text-slate-300 hover:text-white border border-slate-800'
               }`}
             >
-              {cat.label}
+              Todas ({TOOLS_REGISTRY.length})
             </button>
-          ))}
+
+            {TOOL_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => navigateHome(cat.id)}
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                  selectedCategory === cat.id
+                    ? 'bg-[#15B8DF] text-slate-950 font-semibold'
+                    : 'bg-[#0B0E14] text-slate-400 hover:text-slate-200 border border-slate-800'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Inline System Diagnostics */}
+          {capabilities && (
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+              <Cpu className="w-3.5 h-3.5 text-[#15B8DF]" />
+              <span className="px-2 py-0.5 rounded bg-[#0B0E14] border border-slate-800">
+                FFmpeg:{' '}
+                <strong className={capabilities.engines.ffmpeg.available ? 'text-[#22C883]' : 'text-amber-400'}>
+                  {capabilities.engines.ffmpeg.available ? 'OK' : 'N/A'}
+                </strong>
+              </span>
+              <span className="px-2 py-0.5 rounded bg-[#0B0E14] border border-slate-800">
+                yt-dlp:{' '}
+                <strong className={capabilities.engines.yt_dlp ? 'text-[#22C883]' : 'text-amber-400'}>
+                  {capabilities.engines.yt_dlp ? 'OK' : 'N/A'}
+                </strong>
+              </span>
+              <span className="px-2 py-0.5 rounded bg-[#0B0E14] border border-slate-800">
+                Office:{' '}
+                <strong className="text-slate-200">
+                  {capabilities.engines.office_to_pdf.provider || 'Fase 3'}
+                </strong>
+              </span>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Active Tools Section */}
+      {/* Pinned Favorites Strip if distinct */}
+      {favoriteTools.length > 0 && selectedCategory === 'all' && !filterText.trim() && (
+        <section className="space-y-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
+            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+            <span>Fijadas en favoritos</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {favoriteTools.map((tool) => (
+              <ToolCard key={`fav-${tool.id}`} tool={tool} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Active Utilities */}
       {activeTools.length > 0 && (
-        <section className="space-y-4">
+        <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-white">Herramientas Activas</h2>
-              <p className="text-xs text-slate-400">
-                Listas para usar inmediatamente en tu entorno actual
-              </p>
-            </div>
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+              Herramientas Listas
+            </h2>
+            <span className="text-xs text-slate-500">
+              Clic para abrir en pestaña persistente
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {activeTools.map((tool) => (
               <ToolCard key={tool.id} tool={tool} />
             ))}
@@ -220,57 +268,17 @@ export function DashboardView() {
         </section>
       )}
 
-      {/* Roadmap Modules Section */}
+      {/* Roadmap Modules */}
       {upcomingTools.length > 0 && (
-        <section className="space-y-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-200">
-              Módulos Preparados en Arquitectura (Fases 2 – 4)
-            </h2>
-            <p className="text-xs text-slate-400">
-              Conectados al registro modular de Versa para activarse progresivamente por fase
-            </p>
-          </div>
+        <section className="space-y-3">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">
+            Módulos en Hoja de Ruta (Fases 2 – 4)
+          </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {upcomingTools.map((tool) => (
               <ToolCard key={tool.id} tool={tool} />
             ))}
-          </div>
-        </section>
-      )}
-
-      {/* System Diagnostics Strip */}
-      {capabilities && (
-        <section className="rounded-2xl bg-[#10162B]/80 border border-slate-800/80 px-5 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
-          <div className="flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-[#15B8DF]" />
-            <span className="font-medium text-slate-300">Capacidades detectadas en este equipo:</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
-              FFmpeg:{' '}
-              <strong className={capabilities.engines.ffmpeg.available ? 'text-[#22C883]' : 'text-amber-400'}>
-                {capabilities.engines.ffmpeg.available ? 'Activo' : 'No detectado'}
-              </strong>
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
-              yt-dlp:{' '}
-              <strong className={capabilities.engines.yt_dlp ? 'text-[#22C883]' : 'text-amber-400'}>
-                {capabilities.engines.yt_dlp ? 'Activo' : 'Pendiente'}
-              </strong>
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
-              Office→PDF:{' '}
-              <strong className="text-slate-200">
-                {capabilities.engines.office_to_pdf.provider || 'Pendiente Fase 3'}
-              </strong>
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
-              Modo:{' '}
-              <strong className="text-[#15B8DF] uppercase">{capabilities.mode}</strong>
-            </span>
           </div>
         </section>
       )}

@@ -7,30 +7,27 @@
 
   body {
     font-family: Inter, 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    background-color: #0B1020;
+    background-color: #0b0e14;
     background-image:
-      radial-gradient(circle at 18% 12%, rgba(21, 184, 223, 0.08), transparent 40%),
-      radial-gradient(circle at 84% 18%, rgba(111, 47, 216, 0.10), transparent 42%),
-      radial-gradient(circle at 52% 92%, rgba(34, 200, 131, 0.06), transparent 45%),
-      linear-gradient(to right, rgba(40, 53, 88, 0.16) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(40, 53, 88, 0.16) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+      radial-gradient(circle at 15% 12%, rgba(21, 184, 223, 0.08), transparent 42%),
+      radial-gradient(circle at 86% 18%, rgba(111, 47, 216, 0.10), transparent 44%),
+      radial-gradient(circle at 60% 92%, rgba(34, 200, 131, 0.06), transparent 46%);
     background-attachment: fixed;
   }
 }
 
 /* Custom sleek scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(11, 16, 32, 0.6);
+  background: rgba(11, 14, 20, 0.7);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(65, 83, 128, 0.45);
+  background: rgba(71, 85, 105, 0.45);
   border-radius: 9999px;
 }
 

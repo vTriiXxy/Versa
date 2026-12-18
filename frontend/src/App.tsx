@@ -1,16 +1,17 @@
 import { CommandPalette } from './components/CommandPalette';
+import { DockedQueuePanel } from './components/DockedQueuePanel';
+import { IconRail } from './components/IconRail';
 import { JobDrawer } from './components/JobDrawer';
 import { PinLockScreen } from './components/PinLockScreen';
-import { Sidebar } from './components/Sidebar';
 import { ToastStack } from './components/ToastStack';
-import { Topbar } from './components/Topbar';
+import { TopTabsBar } from './components/TopTabsBar';
 import { VersaLogo } from './components/VersaLogo';
 import { VersaProvider, useVersa } from './context/VersaContext';
 import { MediaDownloaderTool } from './tools/MediaDownloaderTool';
 import { DashboardView } from './views/DashboardView';
 
 function VersaShell() {
-  const { auth, loadingAuth, activeToolId } = useVersa();
+  const { auth, loadingAuth, activeToolId, openTabs } = useVersa();
 
   if (loadingAuth) {
     return (
@@ -28,14 +29,29 @@ function VersaShell() {
   }
 
   return (
-    <div className="min-h-screen flex">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0">
-        <Topbar />
-        <main className="flex-1 px-4 sm:px-7 py-6 sm:py-8">
-          {activeToolId === 'downloader' ? <MediaDownloaderTool /> : <DashboardView />}
-        </main>
+    <div className="h-screen flex overflow-hidden">
+      <IconRail />
+
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        <TopTabsBar />
+
+        <div className="flex-1 flex min-h-0">
+          <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 sm:py-6 min-w-0">
+            <div className={activeToolId === null ? 'block' : 'hidden'}>
+              <DashboardView />
+            </div>
+
+            {openTabs.includes('downloader') && (
+              <div className={activeToolId === 'downloader' ? 'block' : 'hidden'}>
+                <MediaDownloaderTool />
+              </div>
+            )}
+          </main>
+
+          <DockedQueuePanel />
+        </div>
       </div>
+
       <JobDrawer />
       <CommandPalette />
       <ToastStack />

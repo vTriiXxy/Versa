@@ -166,7 +166,7 @@ export function CommandPalette() {
       onClick={() => setCommandOpen(false)}
     >
       <div
-        className="w-full max-w-xl rounded-2xl bg-[#121931] border border-slate-700/80 shadow-2xl overflow-hidden"
+        className="w-full max-w-xl rounded-2xl bg-[#121722] border border-slate-700/80 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-800">
@@ -203,11 +203,11 @@ export function CommandPalette() {
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={item.onSelect}
                   className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-left transition cursor-pointer ${
-                    active ? 'bg-[#1A2444] border border-cyan-500/30' : 'border border-transparent'
+                    active ? 'bg-[#19202F] border border-cyan-500/30' : 'border border-transparent'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[#0D1326] border border-slate-800 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#0B0E14] border border-slate-800 flex items-center justify-center shrink-0">
                       {item.icon}
                     </div>
                     <div className="min-w-0">
@@ -245,7 +245,7 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center justify-between px-4 py-2.5 bg-[#0D1326] border-t border-slate-800/80 text-[11px] text-slate-500">
+        <div className="flex items-center justify-between px-4 py-2.5 bg-[#0D111A] border-t border-slate-800/80 text-[11px] text-slate-500">
           <span>↑↓ para navegar • Enter para abrir</span>
           <span>Esc para cerrar</span>
         </div>

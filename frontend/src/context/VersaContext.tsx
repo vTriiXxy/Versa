@@ -17,6 +17,7 @@ import type {
 } from '../types/versa';
 
 const FAVORITES_KEY = 'versa_favorite_tools_v1';
+const DOCKED_QUEUE_KEY = 'versa_queue_docked_v1';
 
 export type SseConnectionState = 'connecting' | 'connected' | 'reconnecting';
 
@@ -34,14 +35,18 @@ interface VersaContextValue {
   activeJobsCount: number;
   sseState: SseConnectionState;
   activeToolId: string | null;
+  openTabs: string[];
   selectedCategory: ToolCategoryId | 'all';
   favorites: string[];
+  isQueueDocked: boolean;
   isDrawerOpen: boolean;
   isCommandOpen: boolean;
   toasts: ToastMessage[];
   navigateHome: (category?: ToolCategoryId | 'all') => void;
   openTool: (toolId: string) => void;
+  closeTab: (toolId: string) => void;
   toggleFavorite: (toolId: string) => void;
+  toggleQueueDocked: () => void;
   setDrawerOpen: (open: boolean) => void;
   setCommandOpen: (open: boolean) => void;
   unlockSession: (pin: string) => Promise<void>;
@@ -79,15 +84,29 @@ function loadFavorites(): string[] {
   }
 }
 
+function loadQueueDockedPreference(): boolean {
+  try {
+    const raw = localStorage.getItem(DOCKED_QUEUE_KEY);
+    return raw === null ? true : raw === 'true';
+  } catch {
+    return true;
+  }
+}
+
 export function VersaProvider({ children }: { children: ReactNode }) {
+  const initialHashTool = readInitialToolFromHash();
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [capabilities, setCapabilities] = useState<SystemCapabilities | null>(null);
   const [jobs, setJobs] = useState<VersaJob[]>([]);
   const [sseState, setSseState] = useState<SseConnectionState>('connecting');
-  const [activeToolId, setActiveToolId] = useState<string | null>(() => readInitialToolFromHash());
+  const [activeToolId, setActiveToolId] = useState<string | null>(initialHashTool);
+  const [openTabs, setOpenTabs] = useState<string[]>(() =>
+    initialHashTool ? [initialHashTool] : ['downloader'],
+  );
   const [selectedCategory, setSelectedCategory] = useState<ToolCategoryId | 'all'>('all');
   const [favorites, setFavorites] = useState<string[]>(() => loadFavorites());
+  const [isQueueDocked, setIsQueueDocked] = useState<boolean>(() => loadQueueDockedPreference());
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   const [isCommandOpen, setCommandOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -108,7 +127,11 @@ export function VersaProvider({ children }: { children: ReactNode }) {
   // Sync browser hash navigation
   useEffect(() => {
     const onHashChange = () => {
-      setActiveToolId(readInitialToolFromHash());
+      const target = readInitialToolFromHash();
+      setActiveToolId(target);
+      if (target) {
+        setOpenTabs((prev) => (prev.includes(target) ? prev : [...prev, target]));
+      }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -254,8 +277,10 @@ export function VersaProvider({ children }: { children: ReactNode }) {
     };
   }, [auth, upsertJobLocal]);
 
-  const navigateHome = useCallback((category: ToolCategoryId | 'all' = 'all') => {
-    setSelectedCategory(category);
+  const navigateHome = useCallback((category?: ToolCategoryId | 'all') => {
+    if (category !== undefined) {
+      setSelectedCategory(category);
+    }
     setActiveToolId(null);
     if (window.location.hash) {
       window.history.pushState(null, '', window.location.pathname);
@@ -273,10 +298,31 @@ export function VersaProvider({ children }: { children: ReactNode }) {
         );
         return;
       }
+      setOpenTabs((prev) => (prev.includes(found.id) ? prev : [...prev, found.id]));
       setActiveToolId(found.id);
       window.location.hash = `tool/${found.id}`;
     },
     [notify],
+  );
+
+  const closeTab = useCallback(
+    (toolId: string) => {
+      setOpenTabs((prev) => {
+        const idx = prev.indexOf(toolId);
+        const next = prev.filter((id) => id !== toolId);
+        if (activeToolId === toolId) {
+          const fallback = next[idx - 1] ?? next[idx] ?? null;
+          setActiveToolId(fallback);
+          if (fallback) {
+            window.location.hash = `tool/${fallback}`;
+          } else if (window.location.hash) {
+            window.history.pushState(null, '', window.location.pathname);
+          }
+        }
+        return next;
+      });
+    },
+    [activeToolId],
   );
 
   const toggleFavorite = useCallback((toolId: string) => {
@@ -285,6 +331,18 @@ export function VersaProvider({ children }: { children: ReactNode }) {
       const next = exists ? prev.filter((id) => id !== toolId) : [...prev, toolId];
       try {
         localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleQueueDocked = useCallback(() => {
+    setIsQueueDocked((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(DOCKED_QUEUE_KEY, String(next));
       } catch {
         // ignore
       }
@@ -364,14 +422,18 @@ export function VersaProvider({ children }: { children: ReactNode }) {
       activeJobsCount,
       sseState,
       activeToolId,
+      openTabs,
       selectedCategory,
       favorites,
+      isQueueDocked,
       isDrawerOpen,
       isCommandOpen,
       toasts,
       navigateHome,
       openTool,
+      closeTab,
       toggleFavorite,
+      toggleQueueDocked,
       setDrawerOpen,
       setCommandOpen,
       unlockSession,
@@ -391,14 +453,18 @@ export function VersaProvider({ children }: { children: ReactNode }) {
       activeJobsCount,
       sseState,
       activeToolId,
+      openTabs,
       selectedCategory,
       favorites,
+      isQueueDocked,
       isDrawerOpen,
       isCommandOpen,
       toasts,
       navigateHome,
       openTool,
+      closeTab,
       toggleFavorite,
+      toggleQueueDocked,
       unlockSession,
       lockSession,
       upsertJobLocal,

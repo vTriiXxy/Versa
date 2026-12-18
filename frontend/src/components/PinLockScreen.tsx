@@ -25,9 +25,9 @@ export function PinLockScreen() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-3xl bg-[#131930]/90 border border-slate-700/50 p-8 shadow-2xl backdrop-blur-xl">
+      <div className="w-full max-w-md rounded-2xl bg-[#121722] border border-slate-800 p-8 shadow-2xl">
         <div className="flex flex-col items-center text-center mb-7">
-          <div className="w-16 h-16 rounded-2xl bg-[#0D1224] border border-indigo-500/30 flex items-center justify-center mb-4 shadow-lg shadow-indigo-950/50">
+          <div className="w-16 h-16 rounded-2xl bg-[#0B0E14] border border-slate-800 flex items-center justify-center mb-4 shadow-lg">
             <VersaLogo size={42} />
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-white">Versa</h1>
@@ -55,7 +55,7 @@ export function PinLockScreen() {
                 onChange={(e) => setPin(e.target.value)}
                 placeholder="Introduce tu PIN..."
                 autoFocus
-                className="w-full rounded-xl bg-[#0B1020] border border-slate-700/70 pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#15B8DF] focus:ring-1 focus:ring-[#15B8DF]"
+                className="w-full rounded-xl bg-[#0B0E14] border border-slate-700/70 pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#15B8DF] focus:ring-1 focus:ring-[#15B8DF]"
               />
             </div>
             {error && <p className="text-xs text-rose-400 mt-2">{error}</p>}
